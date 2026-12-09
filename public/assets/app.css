@@ -200,7 +200,7 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 .image-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .image-list-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; }
 .image-list-item { position: relative; }
-.image-list-item .admin-list-note { min-width: 8.5em; padding: 0 4px; text-align: right; white-space: nowrap; }
+.image-list-item .admin-list-note { padding-left: 0.5rem; text-align: right; white-space: nowrap; }
 /* Verwendung eines Bildes: Tooltip bei Hover, Tastaturfokus und Antippen; Escape blendet ihn aus (app.js). */
 .usage-note { position: relative; border-radius: 4px; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 .usage-note:focus-visible { outline: 3px solid rgba(183, 68, 52, 0.72); outline-offset: 3px; }
