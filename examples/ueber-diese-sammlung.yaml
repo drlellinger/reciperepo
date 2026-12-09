@@ -1,0 +1,15 @@
+version: 1
+type: page
+title: Über diese Sammlung
+summary: Wer hinter der Rezeptsammlung steht und wie sie gepflegt wird.
+menu: [header, footer]
+blocks:
+  - type: text
+    text: Hier sammeln wir die Rezepte, die bei uns regelmäßig auf den Tisch kommen.
+  - type: heading
+    text: Hinweise zu Allergenen
+  - type: text
+    text: Die Rezepte enthalten **keine** vollständigen Allergenangaben. Bitte prüfe die Zutaten selbst.
+  - type: link
+    url: https://github.com/drlellinger/reciperepo
+    label: reciperepo auf GitHub

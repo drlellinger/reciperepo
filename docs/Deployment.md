@@ -1,6 +1,6 @@
 ## Deployment auf einem Webserver
 
-Den Webroot auf `public/` setzen. `recipes/`, `.htpasswd` und alle übrigen Projektdateien müssen außerhalb des öffentlichen Webroots bleiben. Der PHP-FPM-Benutzer benötigt Schreibrechte auf `recipes/` und `public/uploads/images/`. Das Bildverzeichnis liegt absichtlich im Webroot, damit hochgeladene Bilder direkt ausgeliefert werden können. Verzeichnisse vor dem ersten Aufruf von `/admin` anlegen und dem PHP-FPM-Benutzer übergeben, zum Beispiel:
+Den Webroot auf `public/` setzen. `recipes/`, `.htpasswd` und alle übrigen Projektdateien müssen außerhalb des öffentlichen Webroots bleiben. Der PHP-FPM-Benutzer benötigt Schreibrechte auf `recipes/` und `public/uploads/images/`. Eigene Seiten werden in `recipes/pages/` gespeichert; der Ordner wird beim ersten Seiten-Upload automatisch angelegt und ist damit auch in Sicherungen von `recipes/` enthalten. Das Bildverzeichnis liegt absichtlich im Webroot, damit hochgeladene Bilder direkt ausgeliefert werden können. Verzeichnisse vor dem ersten Aufruf von `/admin` anlegen und dem PHP-FPM-Benutzer übergeben, zum Beispiel:
 
 ```sh
 sudo install -d -o www-data -g www-data -m 0750 /var/www/recipe-collection/recipes
@@ -101,6 +101,28 @@ Die wichtigsten Angaben sind:
 - öffentliche Adresse der Installation
 
 Das mitgelieferte Icon liegt in [public/assets/logo.svg](public/assets/logo.svg). Zusätzlich sind [favicon.ico](../public/assets/favicon.ico) und [apple-touch-icon.png](../public/assets/apple-touch-icon.png) enthalten.
+
+## Eigene Seiten
+
+Neben Rezepten kannst du eigene Seiten anlegen, etwa für Datenschutz, Impressum oder Hinweise zu deiner Sammlung. Eine Seite ist eine YAML-Datei mit `type: page` und wird in der Verwaltung über dasselbe Feld wie Rezepte hochgeladen.
+
+```yaml
+version: 1
+type: page
+title: Über diese Sammlung
+summary: Wer hinter der Rezeptsammlung steht.
+menu: header
+blocks:
+  - type: text
+    text: Hier sammeln wir die Rezepte, die bei uns regelmäßig auf den Tisch kommen.
+```
+
+- Die Seite ist anschließend unter `/page/<name>` erreichbar, im Beispiel `/page/uber-diese-sammlung`. Der Name wird wie bei Rezepten aus dem Titel gebildet (Umlaute werden dabei zu einfachen Buchstaben); eine Seite mit gleichem Titel wird beim Hochladen ersetzt.
+- `menu` ist optional: `header` verlinkt die Seite in der Kopfzeile, `footer` in der Fußzeile. Ohne `menu` ist die Seite nur über ihre Adresse erreichbar, du kannst sie aber verlinken, zum Beispiel über `RECIPEREPO_PRIVACY_URL=/page/datenschutz`.
+- `summary` ist optional und wird als Beschreibung für Suchmaschinen und beim Teilen verwendet.
+- In `blocks` stehen dieselben Inhaltsblöcke wie in Rezepten, nur ohne Zeitangaben (`duration`, `waiting`). Rezeptfelder wie `tags`, `aliases` oder `image` gibt es bei Seiten nicht.
+
+Ein Beispiel findest du in [examples/ueber-diese-sammlung.yaml](examples/ueber-diese-sammlung.yaml).
 
 ## Häufige Fehler
 

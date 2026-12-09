@@ -15,6 +15,9 @@
     --shadow-soft: 0 8px 24px rgba(29, 49, 42, 0.06);
     --toast-background: #1d312a;
     --toast-foreground: #fff;
+    --skeleton-base: #d9e6dc;
+    --skeleton-highlight: rgba(255, 255, 255, 0.72);
+    --skeleton-spinner-track: rgba(40, 102, 78, 0.18);
     --radius: 12px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
     font-size: 16px;
@@ -140,6 +143,26 @@ caption { padding: 8px; font-weight: 650; text-align: left; }
 .recipe-video-embed { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: #e0ebe2; }
 .recipe-video-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
 .recipe-media audio { display: block; width: min(100%, 560px); }
+
+/* Ladezustand für Bilder, Videos, Audio und Einbettungen. Greift nur, wenn asset-loading.js läuft;
+   ohne JavaScript bleiben alle Medien wie gewohnt sichtbar. */
+.asset-frame { --asset-radius: var(--radius); --asset-spinner: 40px; position: relative; display: block; }
+.asset-frame > img { display: block; }
+.asset-frame > :is(img, video, audio, iframe) { transition: opacity 280ms ease-out; }
+.asset-frame-logo { --asset-radius: 8px; }
+.asset-frame-preview { --asset-radius: 6px; }
+.asset-frame-audio { --asset-radius: 999px; --asset-spinner: 22px; width: min(100%, 560px); }
+.recipe-media .asset-frame-audio audio { width: 100%; }
+.assets-js .asset-frame:not(.asset-ready) { overflow: hidden; border-radius: var(--asset-radius); background: var(--skeleton-base); }
+.assets-js .asset-frame:not(.asset-ready) > :is(img, video, audio, iframe) { opacity: 0; }
+.assets-js .asset-frame:not(.asset-ready)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, transparent 20%, var(--skeleton-highlight) 50%, transparent 80%); transform: translateX(-100%); animation: asset-shimmer 1.4s ease-in-out infinite; pointer-events: none; }
+.assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { content: ""; position: absolute; top: 50%; left: 50%; z-index: 2; width: var(--asset-spinner); aspect-ratio: 1; border: 3px solid var(--skeleton-spinner-track); border-top-color: var(--green); border-radius: 50%; transform: translate(-50%, -50%); animation: asset-spin 0.9s linear infinite; pointer-events: none; }
+/* Platz reservieren, solange die echten Maße noch unbekannt sind; ein gesetztes data-ratio hat Vorrang. */
+.assets-js .asset-frame-media:not(.asset-ready) > :is(img, video) { width: 100%; aspect-ratio: 16 / 9; }
+.assets-js .asset-frame-audio:not(.asset-ready) { min-height: 48px; }
+@keyframes asset-shimmer { to { transform: translateX(100%); } }
+@keyframes asset-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes asset-pulse { from { opacity: 0.3; } to { opacity: 1; } }
 figcaption { margin-top: 8px; color: var(--muted); font-size: 0.85rem; }
 .recipe-link { margin: 24px 0; }
 .recipe-link a { color: var(--green); font-weight: 650; }
@@ -171,9 +194,21 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 .admin-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; border-bottom: 1px solid var(--line); }
 .admin-list li > a { font-weight: 600; text-decoration: none; }
 .admin-list form { margin: 0; }
+.admin-list-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.admin-list-note { color: var(--muted); font-size: 0.82rem; }
 .image-list-heading { margin: 24px 0 10px; font-size: 1.1rem; }
 .image-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.image-list-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.image-list-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; }
+.image-list-item { position: relative; }
+.image-list-item .admin-list-note { padding-left: 0.5rem; text-align: right; white-space: nowrap; }
+/* Verwendung eines Bildes: Tooltip bei Hover, Tastaturfokus und Antippen; Escape blendet ihn aus (app.js). */
+.usage-note { position: relative; border-radius: 4px; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.usage-note:focus-visible { outline: 3px solid rgba(183, 68, 52, 0.72); outline-offset: 3px; }
+.usage-tooltip { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 8px); display: grid; gap: 4px; width: max-content; max-width: min(320px, calc(100vw - 48px)); padding: 8px 10px; border-radius: 8px; background: var(--toast-background); box-shadow: 0 8px 24px rgb(32 55 46 / 18%); color: var(--toast-foreground); font-size: 0.78rem; line-height: 1.35; text-align: left; text-decoration: none; white-space: normal; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms; }
+.usage-tooltip::after { content: ""; position: absolute; top: 100%; right: 0; left: 0; height: 8px; }
+.usage-note:is(:hover, :focus):not(.usage-note-dismissed) .usage-tooltip { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.image-list-item form { margin: 0; }
+.image-list-item .button-quiet-danger { padding: 6px 9px; font-size: 0.78rem; }
 .image-list-item img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: #e0ebe2; }
 .image-list-item input { min-width: 0; width: 100%; height: 38px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 0.76rem; }
 .button-copy { min-height: 38px; padding: 6px 9px; background: #ecefed; color: #435047; font-size: 0.78rem; }
@@ -207,7 +242,14 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     .upload-form { align-items: stretch; flex-direction: column; }
     .upload-form .button { align-self: start; }
     .upload-panels { grid-template-columns: 1fr; gap: 0; }
-    .image-list-item { grid-template-columns: 42px minmax(0, 1fr) auto; }
+    .image-list-item { grid-template-columns: 42px minmax(0, 1fr) auto auto; row-gap: 6px; }
+    .image-list-item .admin-list-note { min-width: 0; grid-column: 2; justify-self: start; text-align: left; }
+    /* Schmal am ganzen Eintrag ausrichten, damit der Tooltip nicht über den Bildschirmrand läuft. */
+    .image-list-item .usage-note { position: static; }
+    .usage-tooltip { right: 0; left: 0; width: auto; max-width: none; }
+    .image-list-item .asset-frame { grid-row: span 2; align-self: start; }
+    .image-list-item input { grid-column: 2 / -1; }
+    .image-list-item .button-copy { grid-column: 3; }
     .image-list-item img { width: 42px; height: 42px; }
     .site-footer { padding: 18px 20px; }
 }
@@ -223,6 +265,12 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
     .site-header, .collection-controls, .pagination { backdrop-filter: none; }
+}
+
+/* Statt Bewegung pulsiert der Ladezustand nur in der Helligkeit, damit er weiter erkennbar bleibt. */
+@media (prefers-reduced-motion: reduce) {
+    .assets-js .asset-frame:not(.asset-ready)::before { transform: none; animation: asset-pulse 1.2s ease-in-out infinite alternate !important; }
+    .assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { animation: asset-pulse 1.2s ease-in-out infinite alternate !important; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -258,6 +306,7 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     .reset-link { background: rgba(255, 255, 255, 0.04); }
     .recipe-row:hover { background: rgba(255, 255, 255, 0.06); }
     .recipe-thumb, .recipe-media img, .recipe-media video, .image-list-item img { background: #29382e; }
+    :root { --skeleton-base: #2a3a30; --skeleton-highlight: rgba(255, 255, 255, 0.1); --skeleton-spinner-track: rgba(139, 199, 162, 0.2); }
     .tag-label, .tag-label:nth-child(5n + 1) { background: #294333; color: #c9ead2; }
     .tag-label:nth-child(5n + 2) { background: #49352d; color: #f2c4a7; }
     .tag-label:nth-child(5n + 3) { background: #2d3e4b; color: #c0d9ed; }
@@ -299,4 +348,8 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 @media (forced-colors: active) {
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outline-color: Highlight; }
     .toast { border-color: CanvasText; background: Canvas; box-shadow: none; color: CanvasText; }
+    .assets-js .asset-frame:not(.asset-ready) { outline: 1px dashed CanvasText; outline-offset: -1px; }
+    .usage-tooltip { border: 1px solid CanvasText; }
+    .usage-note:focus-visible { outline-color: Highlight; }
+    .assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { forced-color-adjust: none; border-color: GrayText; border-top-color: Highlight; }
 }

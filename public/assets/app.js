@@ -27,6 +27,41 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     });
 });
 
+// Die CSP blockiert style-Attribute im Markup, Zuweisungen über das CSSOM sind erlaubt.
+document.querySelectorAll('img[data-ratio]').forEach((image) => {
+    image.style.aspectRatio = image.dataset.ratio;
+});
+
+// Die Lade-Events fängt asset-loading.js ab. Hier nur das Sicherheitsnetz für Fälle,
+// in denen ein Browser für Video/Audio gar kein passendes Event schickt.
+document.querySelectorAll('.asset-frame:not(.asset-ready)').forEach((frame) => {
+    const asset = frame.querySelector('img, video, audio, iframe');
+    const ready = () => frame.classList.add('asset-ready');
+
+    if (asset instanceof HTMLImageElement && asset.complete) {
+        ready();
+    } else if (asset instanceof HTMLMediaElement) {
+        const idle = asset.networkState === HTMLMediaElement.NETWORK_IDLE
+            || asset.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
+        if (asset.readyState >= HTMLMediaElement.HAVE_METADATA || asset.error || idle) {
+            ready();
+        } else {
+            window.setTimeout(ready, 8000);
+        }
+    }
+});
+
+// Tooltips zur Bildverwendung lassen sich mit Escape schließen, ohne Maus oder Fokus zu bewegen.
+const usageNotes = document.querySelectorAll('.usage-note');
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        usageNotes.forEach((note) => note.classList.add('usage-note-dismissed'));
+    }
+});
+usageNotes.forEach((note) => {
+    ['mouseleave', 'blur'].forEach((type) => note.addEventListener(type, () => note.classList.remove('usage-note-dismissed')));
+});
+
 document.querySelectorAll('button[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {
         try {

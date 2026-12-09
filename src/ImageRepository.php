@@ -65,7 +65,7 @@ final class ImageRepository
     {
         $images = [];
         foreach (glob($this->directory . '/*') ?: [] as $path) {
-            if (!is_file($path) || !preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|gif|webp)\z/', basename($path))) {
+            if (!is_file($path) || !self::isUploadFilename(basename($path))) {
                 continue;
             }
             $images[] = [
@@ -75,5 +75,56 @@ final class ImageRepository
         }
         usort($images, static fn (array $left, array $right): int => $right['modifiedAt'] <=> $left['modifiedAt']);
         return $images;
+    }
+
+    /**
+     * Löscht ein hochgeladenes Bild. Es werden nur Dateinamen im Upload-Format akzeptiert,
+     * damit keine anderen Dateien im oder außerhalb des Verzeichnisses betroffen sein können.
+     */
+    public function delete(string $filename): bool
+    {
+        if (!self::isUploadFilename($filename)) {
+            throw new RuntimeException('Ungültiger Bildname.');
+        }
+
+        $path = $this->directory . '/' . $filename;
+        return is_file($path) && unlink($path);
+    }
+
+    /**
+     * Ordnet jedem hochgeladenen Bild die Titel der Rezepte und Seiten zu, die es verwenden.
+     *
+     * @param list<array{title: string, image?: array, blocks?: list<array>}> $documents validierte Rezepte oder Seiten
+     * @return array<string, list<string>> Dateiname => Titel
+     */
+    public static function usage(array $documents): array
+    {
+        $usage = [];
+        foreach ($documents as $document) {
+            $urls = [$document['image']['url'] ?? null];
+            foreach ($document['blocks'] ?? [] as $block) {
+                if (($block['type'] ?? null) === 'image') {
+                    $urls[] = $block['url'] ?? null;
+                }
+            }
+
+            foreach ($urls as $url) {
+                $path = is_string($url) ? parse_url($url, PHP_URL_PATH) : null;
+                if (!is_string($path) || !preg_match('~/uploads/images/([^/]+)\z~', $path, $match) || !self::isUploadFilename($match[1])) {
+                    continue;
+                }
+                $usage[$match[1]] ??= [];
+                if (!in_array($document['title'], $usage[$match[1]], true)) {
+                    $usage[$match[1]][] = $document['title'];
+                }
+            }
+        }
+
+        return $usage;
+    }
+
+    private static function isUploadFilename(string $filename): bool
+    {
+        return preg_match('/\A[a-f0-9]{32}\.(?:jpg|png|gif|webp)\z/', $filename) === 1;
     }
 }
