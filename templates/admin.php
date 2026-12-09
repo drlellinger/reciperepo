@@ -1,3 +1,16 @@
+<?php
+// Rezept- und Bildliste blättern unabhängig voneinander; jeder Link übernimmt den Zustand der anderen Liste.
+$adminUrl = static function (array $overrides = [], string $fragment = '') use ($search, $sort, $perPage, $page, $imagePagination): string {
+    $defaults = ['q' => '', 'sort' => 'date', 'perPage' => 10, 'page' => 1, 'imagePage' => 1];
+    $query = array_merge(
+        ['q' => $search, 'sort' => $sort, 'perPage' => $perPage, 'page' => $page, 'imagePage' => $imagePagination['page']],
+        $overrides,
+    );
+    $query = array_filter($query, static fn ($value, string $key): bool => (string) $value !== (string) $defaults[$key], ARRAY_FILTER_USE_BOTH);
+
+    return '/admin' . ($query === [] ? '' : '?' . http_build_query($query)) . ($fragment === '' ? '' : '#' . $fragment);
+};
+?>
 <section class="admin-heading">
     <div>
         <h1>Verwaltung</h1>
@@ -59,9 +72,12 @@
                 <?php endforeach; ?>
             </select>
         </label>
+        <?php if ($imagePagination['page'] > 1): ?>
+            <input type="hidden" name="imagePage" value="<?= $imagePagination['page'] ?>">
+        <?php endif; ?>
         <button class="button button-filter" type="submit">Anwenden</button>
         <?php if ($search !== '' || $sort !== 'date' || $perPage !== 10): ?>
-            <a class="reset-link" href="/admin">Zurücksetzen</a>
+            <a class="reset-link" href="<?= Recipe\Html::escape($adminUrl(['q' => '', 'sort' => 'date', 'perPage' => 10, 'page' => 1])) ?>">Zurücksetzen</a>
         <?php endif; ?>
     </form>
     <?php if ($totalCount === 0): ?>
@@ -80,19 +96,19 @@
         </ul>
     <?php endif; ?>
     <?php if ($pageCount > 1): ?>
-        <nav class="pagination" aria-label="Seitennavigation">
+        <nav class="pagination" aria-label="Seitennavigation Rezepte">
             <?php if ($page > 1): ?>
-                <a href="/admin?q=<?= urlencode($search) ?>&amp;sort=<?= urlencode($sort) ?>&amp;perPage=<?= $perPage ?>&amp;page=<?= $page - 1 ?>">Vorherige</a>
+                <a href="<?= Recipe\Html::escape($adminUrl(['page' => $page - 1])) ?>">Vorherige</a>
             <?php endif; ?>
             <span><?= $visibleStart ?>–<?= $visibleEnd ?> von <?= $totalCount ?></span>
             <?php if ($page < $pageCount): ?>
-                <a href="/admin?q=<?= urlencode($search) ?>&amp;sort=<?= urlencode($sort) ?>&amp;perPage=<?= $perPage ?>&amp;page=<?= $page + 1 ?>">Nächste</a>
+                <a href="<?= Recipe\Html::escape($adminUrl(['page' => $page + 1])) ?>">Nächste</a>
             <?php endif; ?>
         </nav>
     <?php endif; ?>
 </section>
 
-<?php if ($images !== []): ?>
+<?php if ($imagePagination['total'] > 0): ?>
     <section class="admin-section" aria-labelledby="image-list-title">
         <h2 id="image-list-title">Hochgeladene Bilder</h2>
         <ul class="image-list">
@@ -105,5 +121,16 @@
                 </li>
             <?php endforeach; ?>
         </ul>
+        <?php if ($imagePagination['pageCount'] > 1): ?>
+            <nav class="pagination" aria-label="Seitennavigation Bilder">
+                <?php if ($imagePagination['page'] > 1): ?>
+                    <a href="<?= Recipe\Html::escape($adminUrl(['imagePage' => $imagePagination['page'] - 1], 'image-list-title')) ?>">Vorherige</a>
+                <?php endif; ?>
+                <span><?= $imagePagination['start'] ?>–<?= $imagePagination['end'] ?> von <?= $imagePagination['total'] ?></span>
+                <?php if ($imagePagination['page'] < $imagePagination['pageCount']): ?>
+                    <a href="<?= Recipe\Html::escape($adminUrl(['imagePage' => $imagePagination['page'] + 1], 'image-list-title')) ?>">Nächste</a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
     </section>
 <?php endif; ?>

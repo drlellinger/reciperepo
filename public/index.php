@@ -4,6 +4,7 @@ declare(strict_types=1);
 use Recipe\RecipeRepository;
 use Recipe\RecipeValidator;
 use Recipe\ImageRepository;
+use Recipe\Pagination;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -473,6 +474,12 @@ if ($path === '/admin' && $method === 'GET') {
     $visibleStart = $totalCount === 0 ? 0 : ($page - 1) * $perPage + 1;
     $visibleEnd = min($page * $perPage, $totalCount);
     $items = array_slice($items, ($page - 1) * $perPage, $perPage);
+    $imagePage = $_GET['imagePage'] ?? '1';
+    $imagePagination = Pagination::slice(
+        (new ImageRepository($root . '/public/uploads/images'))->all(),
+        is_string($imagePage) ? (int) $imagePage : 1,
+        20,
+    );
     renderPage('admin', 'Verwaltung', [
         'items' => $items,
         'totalCount' => $totalCount,
@@ -483,7 +490,8 @@ if ($path === '/admin' && $method === 'GET') {
         'perPage' => $perPage,
         'search' => $search,
         'sort' => $sort,
-        'images' => (new ImageRepository($root . '/public/uploads/images'))->all(),
+        'images' => $imagePagination['items'],
+        'imagePagination' => $imagePagination,
         'llmAuthoring' => file_get_contents($root . '/docs/llm-yaml-authoring.md') ?: '',
         'csrfToken' => $_SESSION['_csrf'],
         'flash' => takeFlash(),
