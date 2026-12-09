@@ -150,7 +150,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
 <section class="admin-section" aria-labelledby="pages-title">
     <h2 id="pages-title">Seiten</h2>
     <?php if ($pages === []): ?>
-        <p class="quiet-message">Noch keine eigenen Seiten vorhanden. Seiten wie Datenschutz oder Impressum sind YAML-Dateien mit <code>type: page</code> und werden oben zusammen mit Rezepten importiert.</p>
+        <p class="quiet-message">Noch keine eigenen Seiten vorhanden.</p>
     <?php else: ?>
         <ul class="admin-list">
             <?php $returnQuery = (string) parse_url($adminUrl(), PHP_URL_QUERY); ?>
