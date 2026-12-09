@@ -27,18 +27,28 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     });
 });
 
-document.querySelectorAll('[data-skeleton]').forEach((asset) => {
-    const ready = asset instanceof HTMLImageElement
-        ? asset.complete
-        : asset instanceof HTMLMediaElement && (asset.readyState >= 2 || Boolean(asset.error));
-    if (ready) return;
+// Die CSP blockiert style-Attribute im Markup, Zuweisungen über das CSSOM sind erlaubt.
+document.querySelectorAll('img[data-ratio]').forEach((image) => {
+    image.style.aspectRatio = image.dataset.ratio;
+});
 
-    const finish = () => asset.classList.remove('asset-skeleton');
-    const events = asset instanceof HTMLIFrameElement
-        ? ['load']
-        : asset instanceof HTMLMediaElement ? ['loadeddata', 'error'] : ['load', 'error'];
-    events.forEach((event) => asset.addEventListener(event, finish, { once: true }));
-    asset.classList.add('asset-skeleton');
+// Die Lade-Events fängt asset-loading.js ab. Hier nur das Sicherheitsnetz für Fälle,
+// in denen ein Browser für Video/Audio gar kein passendes Event schickt.
+document.querySelectorAll('.asset-frame:not(.asset-ready)').forEach((frame) => {
+    const asset = frame.querySelector('img, video, audio, iframe');
+    const ready = () => frame.classList.add('asset-ready');
+
+    if (asset instanceof HTMLImageElement && asset.complete) {
+        ready();
+    } else if (asset instanceof HTMLMediaElement) {
+        const idle = asset.networkState === HTMLMediaElement.NETWORK_IDLE
+            || asset.networkState === HTMLMediaElement.NETWORK_NO_SOURCE;
+        if (asset.readyState >= HTMLMediaElement.HAVE_METADATA || asset.error || idle) {
+            ready();
+        } else {
+            window.setTimeout(ready, 8000);
+        }
+    }
 });
 
 document.querySelectorAll('button[data-copy]').forEach((button) => {

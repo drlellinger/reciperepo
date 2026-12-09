@@ -15,8 +15,9 @@
     --shadow-soft: 0 8px 24px rgba(29, 49, 42, 0.06);
     --toast-background: #1d312a;
     --toast-foreground: #fff;
-    --skeleton-base: #e0ebe2;
-    --skeleton-highlight: #f5faf6;
+    --skeleton-base: #d9e6dc;
+    --skeleton-highlight: rgba(255, 255, 255, 0.72);
+    --skeleton-spinner-track: rgba(40, 102, 78, 0.18);
     --radius: 12px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
     font-size: 16px;
@@ -72,8 +73,6 @@ h2 { margin-bottom: 18px; font-size: 1.65rem; line-height: 1.18; }
 .recipe-row:hover { background: rgba(255, 255, 255, 0.4); }
 .recipe-row-link { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 20px; min-height: 96px; padding: 12px 10px 12px 4px; border-radius: 16px; text-decoration: none; transition: background-color 160ms ease-out, transform 160ms ease-out; }
 .recipe-thumb { display: block; width: 72px; height: 68px; border-radius: var(--radius); object-fit: cover; background: #e0ebe2; }
-.asset-skeleton { background-image: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-highlight) 50%, var(--skeleton-base) 75%); background-size: 200% 100%; animation: asset-skeleton 1.4s ease-in-out infinite; opacity: 0.45; }
-@keyframes asset-skeleton { to { background-position: -200% 0; } }
 .recipe-thumb-empty { display: grid; place-items: center; color: var(--green); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; font-size: 1.6rem; }
 .recipe-row-copy { display: grid; gap: 3px; }
 .recipe-row-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.02em; }
@@ -140,11 +139,30 @@ th { background: #cbded0; font-size: 0.84rem; }
 caption { padding: 8px; font-weight: 650; text-align: left; }
 .recipe-media { margin: 28px 0; }
 .recipe-media img, .recipe-media video { display: block; width: 100%; max-height: 620px; border-radius: var(--radius); object-fit: cover; background: #e0ebe2; }
-.recipe-media img.asset-skeleton:not([style]):not(.recipe-media-original) { min-height: 180px; }
 .recipe-media img.recipe-media-original { width: auto; max-width: 100%; height: auto; max-height: 620px; margin-right: auto; margin-left: auto; object-fit: initial; }
 .recipe-video-embed { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: #e0ebe2; }
 .recipe-video-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
 .recipe-media audio { display: block; width: min(100%, 560px); }
+
+/* Ladezustand für Bilder, Videos, Audio und Einbettungen. Greift nur, wenn asset-loading.js läuft;
+   ohne JavaScript bleiben alle Medien wie gewohnt sichtbar. */
+.asset-frame { --asset-radius: var(--radius); --asset-spinner: 40px; position: relative; display: block; }
+.asset-frame > img { display: block; }
+.asset-frame > :is(img, video, audio, iframe) { transition: opacity 280ms ease-out; }
+.asset-frame-logo { --asset-radius: 8px; }
+.asset-frame-preview { --asset-radius: 6px; }
+.asset-frame-audio { --asset-radius: 999px; --asset-spinner: 22px; width: min(100%, 560px); }
+.recipe-media .asset-frame-audio audio { width: 100%; }
+.assets-js .asset-frame:not(.asset-ready) { overflow: hidden; border-radius: var(--asset-radius); background: var(--skeleton-base); }
+.assets-js .asset-frame:not(.asset-ready) > :is(img, video, audio, iframe) { opacity: 0; }
+.assets-js .asset-frame:not(.asset-ready)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, transparent 20%, var(--skeleton-highlight) 50%, transparent 80%); transform: translateX(-100%); animation: asset-shimmer 1.4s ease-in-out infinite; pointer-events: none; }
+.assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { content: ""; position: absolute; top: 50%; left: 50%; z-index: 2; width: var(--asset-spinner); aspect-ratio: 1; border: 3px solid var(--skeleton-spinner-track); border-top-color: var(--green); border-radius: 50%; transform: translate(-50%, -50%); animation: asset-spin 0.9s linear infinite; pointer-events: none; }
+/* Platz reservieren, solange die echten Maße noch unbekannt sind; ein gesetztes data-ratio hat Vorrang. */
+.assets-js .asset-frame-media:not(.asset-ready) > :is(img, video) { width: 100%; aspect-ratio: 16 / 9; }
+.assets-js .asset-frame-audio:not(.asset-ready) { min-height: 48px; }
+@keyframes asset-shimmer { to { transform: translateX(100%); } }
+@keyframes asset-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes asset-pulse { from { opacity: 0.3; } to { opacity: 1; } }
 figcaption { margin-top: 8px; color: var(--muted); font-size: 0.85rem; }
 .recipe-link { margin: 24px 0; }
 .recipe-link a { color: var(--green); font-weight: 650; }
@@ -230,6 +248,12 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     .site-header, .collection-controls, .pagination { backdrop-filter: none; }
 }
 
+/* Statt Bewegung pulsiert der Ladezustand nur in der Helligkeit, damit er weiter erkennbar bleibt. */
+@media (prefers-reduced-motion: reduce) {
+    .assets-js .asset-frame:not(.asset-ready)::before { transform: none; animation: asset-pulse 1.2s ease-in-out infinite alternate !important; }
+    .assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { animation: asset-pulse 1.2s ease-in-out infinite alternate !important; }
+}
+
 @media (prefers-reduced-transparency: reduce) {
     .site-header, .collection-controls, .pagination { background: rgba(255, 255, 255, 0.98); backdrop-filter: none; }
 }
@@ -263,7 +287,7 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     .reset-link { background: rgba(255, 255, 255, 0.04); }
     .recipe-row:hover { background: rgba(255, 255, 255, 0.06); }
     .recipe-thumb, .recipe-media img, .recipe-media video, .image-list-item img { background: #29382e; }
-    :root { --skeleton-base: #29382e; --skeleton-highlight: #405447; }
+    :root { --skeleton-base: #2a3a30; --skeleton-highlight: rgba(255, 255, 255, 0.1); --skeleton-spinner-track: rgba(139, 199, 162, 0.2); }
     .tag-label, .tag-label:nth-child(5n + 1) { background: #294333; color: #c9ead2; }
     .tag-label:nth-child(5n + 2) { background: #49352d; color: #f2c4a7; }
     .tag-label:nth-child(5n + 3) { background: #2d3e4b; color: #c0d9ed; }
@@ -293,10 +317,6 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .asset-skeleton { animation: none; }
-}
-
 @media (prefers-contrast: more) {
     :root { --line: #899a8e; --muted: #3c5146; }
     .site-header, .notice { border: 1px solid currentColor; }
@@ -309,4 +329,6 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 @media (forced-colors: active) {
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outline-color: Highlight; }
     .toast { border-color: CanvasText; background: Canvas; box-shadow: none; color: CanvasText; }
+    .assets-js .asset-frame:not(.asset-ready) { outline: 1px dashed CanvasText; outline-offset: -1px; }
+    .assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { forced-color-adjust: none; border-color: GrayText; border-top-color: Highlight; }
 }

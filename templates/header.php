@@ -35,6 +35,7 @@
         <link rel="apple-touch-icon" sizes="180x180" href="<?= escape($appleTouchIconUrl) ?>">
     <?php endif; ?>
     <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/asset-loading.js"></script>
     <script src="/assets/app.js" defer></script>
 </head>
 <body>
@@ -42,7 +43,7 @@
 <header class="site-header">
     <a class="wordmark" href="/" aria-label="<?= escape($appConfig['site_name']) ?>, Übersicht">
         <?php if (is_string($appConfig['logo_image']) && $appConfig['logo_image'] !== ''): ?>
-            <img class="wordmark-logo" src="<?= escape($appConfig['logo_image']) ?>" alt="<?= escape($appConfig['logo_alt']) ?>" data-skeleton>
+            <span class="asset-frame asset-frame-logo"><img class="wordmark-logo" src="<?= escape($appConfig['logo_image']) ?>" alt="<?= escape($appConfig['logo_alt']) ?>"></span>
         <?php else: ?>
             <span class="wordmark-mark" aria-hidden="true"><?= escape($appConfig['logo_text']) ?></span>
         <?php endif; ?>

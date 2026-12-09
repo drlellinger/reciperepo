@@ -41,5 +41,5 @@ function runAdminTests(): void
     check(htmlspecialchars_decode($match[1], ENT_QUOTES) === $llmAuthoring, 'Kopierbutton enthält den vollständigen Inhalt der LLM-Anleitung.');
     check($match[2] === 'Anweisungen für YAML-Konvertierung für KI-Sprachmodelle kopiert.', 'Kopierbutton enthält die passende Erfolgsmeldung.');
     check(str_contains($html, '<span class="admin-version">Version 1.0.0</span>'), 'Admin-Ansicht zeigt die Version aus der separaten Konfigurationsdatei.');
-    check(str_contains($html, '<img src="/uploads/images/test.jpg" alt="" loading="lazy" data-skeleton>'), 'Admin-Bildvorschauen erhalten den Skeleton-Ladezustand.');
+    check(str_contains($html, '<span class="asset-frame asset-frame-preview"><img src="/uploads/images/test.jpg" alt="" loading="lazy"></span>'), 'Admin-Bildvorschauen erhalten den Ladezustand.');
 }
