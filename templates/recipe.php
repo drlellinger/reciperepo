@@ -17,10 +17,10 @@
                 <?php if ($totalDuration > 0 || $totalWaiting > 0): ?>
                     <div class="recipe-times recipe-summary-times">
                         <?php if ($totalDuration > 0): ?>
-                            <span class="recipe-duration" aria-label="Gesamtdauer">⏱ circa <?= escape(\Recipe\RecipeValidator::formatDuration($totalDuration)) ?> Gesamt</span>
+                            <span class="recipe-duration" aria-label="Gesamtdauer">⏱ circa <?= escape((new \Recipe\Duration($totalDuration))->format()) ?> Gesamt</span>
                         <?php endif; ?>
                         <?php if ($totalWaiting > 0): ?>
-                            <span class="recipe-waiting" aria-label="Gesamtwartezeit">Wartezeit: <?= escape(\Recipe\RecipeValidator::formatDuration($totalWaiting)) ?> Gesamt</span>
+                            <span class="recipe-waiting" aria-label="Gesamtwartezeit">Wartezeit: <?= escape((new \Recipe\Duration($totalWaiting))->format()) ?> Gesamt</span>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>

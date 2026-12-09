@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Recipe;
 
+use finfo;
 use RuntimeException;
 
 final class ImageRepository
@@ -15,8 +16,10 @@ final class ImageRepository
         'image/webp' => 'webp',
     ];
 
-    public function __construct(private readonly string $directory)
-    {
+    public function __construct(
+        private readonly string $directory,
+        private readonly ImageSanitizer $sanitizer = new ImageSanitizer(),
+    ) {
         if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
             throw new RuntimeException('Das Bildverzeichnis konnte nicht angelegt werden.');
         }
@@ -24,39 +27,9 @@ final class ImageRepository
 
     public function save(string $temporaryPath): string
     {
-        $size = filesize($temporaryPath);
-        if ($size === false || $size < 1 || $size > self::MAX_SIZE) {
-            throw new RuntimeException('Bilder müssen größer als 0 Byte und höchstens 8 MB groß sein.');
-        }
-
-        $fileInfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mimeType = $fileInfo->file($temporaryPath);
-        if (!is_string($mimeType) || !isset(self::MIME_EXTENSIONS[$mimeType])) {
-            throw new RuntimeException('Erlaubt sind JPEG-, PNG-, GIF- und WebP-Bilder.');
-        }
-
-        $imageInfo = getimagesize($temporaryPath);
-        if ($imageInfo === false || ($imageInfo['mime'] ?? null) !== $mimeType) {
-            throw new RuntimeException('Die hochgeladene Datei ist kein gültiges Bild.');
-        }
-
+        $mimeType = $this->detectMimeType($temporaryPath);
         $filename = bin2hex(random_bytes(16)) . '.' . self::MIME_EXTENSIONS[$mimeType];
-        $temporaryTarget = tempnam($this->directory, '.image-');
-        if ($temporaryTarget === false) {
-            throw new RuntimeException('Eine temporäre Bilddatei konnte nicht angelegt werden.');
-        }
-
-        try {
-            ImageSanitizer::write($temporaryPath, $temporaryTarget, $mimeType);
-            chmod($temporaryTarget, 0644);
-            if (!rename($temporaryTarget, $this->directory . '/' . $filename)) {
-                throw new RuntimeException('Das Bild konnte nicht veröffentlicht werden.');
-            }
-        } finally {
-            if (is_file($temporaryTarget)) {
-                unlink($temporaryTarget);
-            }
-        }
+        $this->publish($temporaryPath, $mimeType, $filename);
 
         return '/uploads/images/' . $filename;
     }
@@ -121,6 +94,53 @@ final class ImageRepository
         }
 
         return $usage;
+    }
+
+    /**
+     * Prüft Größe, tatsächlichen Dateityp und Lesbarkeit eines hochgeladenen Bildes.
+     */
+    private function detectMimeType(string $path): string
+    {
+        $size = filesize($path);
+        if ($size === false || $size < 1 || $size > self::MAX_SIZE) {
+            throw new RuntimeException('Bilder müssen größer als 0 Byte und höchstens 8 MB groß sein.');
+        }
+
+        $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        if (!is_string($mimeType) || !isset(self::MIME_EXTENSIONS[$mimeType])) {
+            throw new RuntimeException('Erlaubt sind JPEG-, PNG-, GIF- und WebP-Bilder.');
+        }
+
+        $imageInfo = getimagesize($path);
+        if ($imageInfo === false || ($imageInfo['mime'] ?? null) !== $mimeType) {
+            throw new RuntimeException('Die hochgeladene Datei ist kein gültiges Bild.');
+        }
+
+        return $mimeType;
+    }
+
+    /**
+     * Schreibt das bereinigte Bild zuerst in eine temporäre Datei und benennt sie dann um,
+     * damit nie ein halb geschriebenes Bild öffentlich erreichbar ist.
+     */
+    private function publish(string $sourcePath, string $mimeType, string $filename): void
+    {
+        $temporaryTarget = tempnam($this->directory, '.image-');
+        if ($temporaryTarget === false) {
+            throw new RuntimeException('Eine temporäre Bilddatei konnte nicht angelegt werden.');
+        }
+
+        try {
+            $this->sanitizer->write($sourcePath, $temporaryTarget, $mimeType);
+            chmod($temporaryTarget, 0644);
+            if (!rename($temporaryTarget, $this->directory . '/' . $filename)) {
+                throw new RuntimeException('Das Bild konnte nicht veröffentlicht werden.');
+            }
+        } finally {
+            if (is_file($temporaryTarget)) {
+                unlink($temporaryTarget);
+            }
+        }
     }
 
     private static function isUploadFilename(string $filename): bool

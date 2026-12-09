@@ -46,8 +46,8 @@ function runEdgeCaseTests(): void
 
         rejectsAny(static fn () => $recipeRepository->find('../outside'), 'Ungültige Rezeptpfade werden abgelehnt.');
         rejectsAny(static fn () => $recipeRepository->find('recipe/child'), 'Verschachtelte Rezeptpfade werden abgelehnt.');
-        rejects(static fn () => Recipe\RecipeValidator::slug(''), 'Leere Rezepttitel ergeben keinen Slug.');
-        rejects(static fn () => Recipe\RecipeValidator::slug('!!!'), 'Titel ohne gültige Zeichen ergeben keinen Slug.');
+        rejects(static fn () => (new Recipe\Slugger())->slug(''), 'Leere Rezepttitel ergeben keinen Slug.');
+        rejects(static fn () => (new Recipe\Slugger())->slug('!!!'), 'Titel ohne gültige Zeichen ergeben keinen Slug.');
     } finally {
         foreach ($temporaryFiles as $temporaryFile) {
             if (is_string($temporaryFile) && is_file($temporaryFile)) {

@@ -17,7 +17,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
     </div>
     <div class="admin-meta">
         <span class="admin-count"><?= $totalCount ?> <?= $totalCount === 1 ? 'Rezept' : 'Rezepte' ?></span>
-        <span class="admin-version">Version <?= Recipe\Html::escape($appConfig['version'] ?? '') ?></span>
+        <span class="admin-version">Version <?= escape($appConfig['version'] ?? '') ?></span>
     </div>
 </section>
 
@@ -25,11 +25,11 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
     <section class="admin-section upload-panel" aria-labelledby="recipe-upload-title">
         <h2 id="recipe-upload-title">Rezept- und Seiten-YAML</h2>
         <form class="upload-form" method="post" action="/admin/upload" enctype="multipart/form-data">
-            <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
+            <input type="hidden" name="_csrf" value="<?= escape($csrfToken) ?>">
             <div class="file-field">
                 <div class="file-field-header">
                     <label class="file-field-label" for="recipe-file">YAML-Dateien · jeweils maximal 1 MB</label>
-                    <button class="button button-copy" type="button" data-copy="<?= Recipe\Html::escape($llmAuthoring) ?>" data-copy-message="Anweisungen für YAML-Konvertierung für KI-Sprachmodelle kopiert.">LLM-Anleitung kopieren</button>
+                    <button class="button button-copy" type="button" data-copy="<?= escape($llmAuthoring) ?>" data-copy-message="Anweisungen für YAML-Konvertierung für KI-Sprachmodelle kopiert.">LLM-Anleitung kopieren</button>
                 </div>
                 <input id="recipe-file" type="file" name="recipe[]" accept=".yaml,.yml,application/yaml,text/yaml" multiple required>
             </div>
@@ -40,7 +40,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
     <section class="admin-section upload-panel" aria-labelledby="image-upload-title">
         <h2 id="image-upload-title">Rezeptbilder</h2>
         <form class="upload-form" method="post" action="/admin/upload-image" enctype="multipart/form-data">
-            <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
+            <input type="hidden" name="_csrf" value="<?= escape($csrfToken) ?>">
             <label class="file-field" for="image-file">
                 <span class="file-field-label">Bilder · JPEG, PNG, GIF oder WebP · jeweils maximal 8 MB</span>
                 <input id="image-file" type="file" name="image[]" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
@@ -55,7 +55,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
     <form class="collection-controls admin-controls" method="get" action="/admin">
         <label>
             <span>Rezepte suchen</span>
-            <input type="search" name="q" value="<?= Recipe\Html::escape($search) ?>" placeholder="Name">
+            <input type="search" name="q" value="<?= escape($search) ?>" placeholder="Name">
         </label>
         <label>
             <span>Sortieren nach</span>
@@ -77,7 +77,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
         <?php endif; ?>
         <button class="button button-filter" type="submit">Anwenden</button>
         <?php if ($search !== '' || $sort !== 'date' || $perPage !== 10): ?>
-            <a class="reset-link" href="<?= Recipe\Html::escape($adminUrl(['q' => '', 'sort' => 'date', 'perPage' => 10, 'page' => 1])) ?>">Zurücksetzen</a>
+            <a class="reset-link" href="<?= escape($adminUrl(['q' => '', 'sort' => 'date', 'perPage' => 10, 'page' => 1])) ?>">Zurücksetzen</a>
         <?php endif; ?>
     </form>
     <?php if ($totalCount === 0): ?>
@@ -86,10 +86,10 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
         <ul class="admin-list">
             <?php foreach ($items as $item): ?>
                 <li>
-                    <a href="/recipe/<?= Recipe\Html::escape($item['slug']) ?>"><?= Recipe\Html::escape($item['recipe']['title']) ?></a>
-                    <form method="post" action="/admin/delete/<?= Recipe\Html::escape($item['slug']) ?>" data-confirm="Dieses Rezept löschen?">
-                        <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
-                        <button class="button button-quiet-danger" type="submit" aria-label="<?= Recipe\Html::escape('Rezept ' . $item['recipe']['title'] . ' löschen') ?>">Löschen</button>
+                    <a href="/recipe/<?= escape($item['slug']) ?>"><?= escape($item['recipe']['title']) ?></a>
+                    <form method="post" action="/admin/delete/<?= escape($item['slug']) ?>" data-confirm="Dieses Rezept löschen?">
+                        <input type="hidden" name="_csrf" value="<?= escape($csrfToken) ?>">
+                        <button class="button button-quiet-danger" type="submit" aria-label="<?= escape('Rezept ' . $item['recipe']['title'] . ' löschen') ?>">Löschen</button>
                     </form>
                 </li>
             <?php endforeach; ?>
@@ -98,11 +98,11 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
     <?php if ($pageCount > 1): ?>
         <nav class="pagination" aria-label="Seitennavigation Rezepte">
             <?php if ($page > 1): ?>
-                <a href="<?= Recipe\Html::escape($adminUrl(['page' => $page - 1])) ?>">Vorherige</a>
+                <a href="<?= escape($adminUrl(['page' => $page - 1])) ?>">Vorherige</a>
             <?php endif; ?>
             <span><?= $visibleStart ?>–<?= $visibleEnd ?> von <?= $totalCount ?></span>
             <?php if ($page < $pageCount): ?>
-                <a href="<?= Recipe\Html::escape($adminUrl(['page' => $page + 1])) ?>">Nächste</a>
+                <a href="<?= escape($adminUrl(['page' => $page + 1])) ?>">Nächste</a>
             <?php endif; ?>
         </nav>
     <?php endif; ?>
@@ -115,8 +115,8 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
             <?php foreach ($images as $image): ?>
                 <?php $imageUrl = absolutePublicUrl($image['url'], $siteOrigin); ?>
                 <li class="image-list-item">
-                    <span class="asset-frame asset-frame-preview"><img src="<?= Recipe\Html::escape($image['url']) ?>" alt="" loading="lazy"></span>
-                    <input type="text" value="<?= Recipe\Html::escape($imageUrl) ?>" readonly aria-label="Bild-URL">
+                    <span class="asset-frame asset-frame-preview"><img src="<?= escape($image['url']) ?>" alt="" loading="lazy"></span>
+                    <input type="text" value="<?= escape($imageUrl) ?>" readonly aria-label="Bild-URL">
                     <?php
                     $imageFilename = basename($image['url']);
                     $usedInRecipes = $imageUsage['recipes'][$imageFilename] ?? [];
@@ -127,28 +127,28 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
                     <?php if ($usedIn === []): ?>
                         <span class="admin-list-note">Nicht verwendet</span>
                     <?php else: ?>
-                        <span class="admin-list-note usage-note" tabindex="0" aria-describedby="<?= Recipe\Html::escape($usageTooltipId) ?>">
+                        <span class="admin-list-note usage-note" tabindex="0" aria-describedby="<?= escape($usageTooltipId) ?>">
                             <?= count($usedIn) ?>× verwendet
-                            <span class="usage-tooltip" id="<?= Recipe\Html::escape($usageTooltipId) ?>" role="tooltip">
+                            <span class="usage-tooltip" id="<?= escape($usageTooltipId) ?>" role="tooltip">
                                 <?php if ($usedInRecipes !== []): ?>
-                                    <span class="usage-tooltip-group"><?= count($usedInRecipes) === 1 ? 'Rezept' : 'Rezepte' ?>: <?= Recipe\Html::escape(implode(', ', $usedInRecipes)) ?></span>
+                                    <span class="usage-tooltip-group"><?= count($usedInRecipes) === 1 ? 'Rezept' : 'Rezepte' ?>: <?= escape(implode(', ', $usedInRecipes)) ?></span>
                                 <?php endif; ?>
                                 <?php if ($usedInPages !== []): ?>
-                                    <span class="usage-tooltip-group"><?= count($usedInPages) === 1 ? 'Seite' : 'Seiten' ?>: <?= Recipe\Html::escape(implode(', ', $usedInPages)) ?></span>
+                                    <span class="usage-tooltip-group"><?= count($usedInPages) === 1 ? 'Seite' : 'Seiten' ?>: <?= escape(implode(', ', $usedInPages)) ?></span>
                                 <?php endif; ?>
                             </span>
                         </span>
                     <?php endif; ?>
-                    <button class="button button-copy" type="button" data-copy="<?= Recipe\Html::escape($imageUrl) ?>">Kopieren</button>
+                    <button class="button button-copy" type="button" data-copy="<?= escape($imageUrl) ?>">Kopieren</button>
                     <?php
                     $confirmMessage = $usedIn === []
                         ? 'Dieses Bild löschen?'
                         : 'Dieses Bild wird noch verwendet in: ' . implode(', ', $usedIn) . '. Es fehlt dort nach dem Löschen. Trotzdem löschen?';
                     $returnQuery = (string) parse_url($adminUrl(), PHP_URL_QUERY);
                     ?>
-                    <form method="post" action="<?= Recipe\Html::escape('/admin/delete-image/' . $imageFilename . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="<?= Recipe\Html::escape($confirmMessage) ?>">
-                        <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
-                        <button class="button button-quiet-danger" type="submit" aria-label="<?= Recipe\Html::escape('Bild ' . $imageFilename . ' löschen') ?>">Löschen</button>
+                    <form method="post" action="<?= escape('/admin/delete-image/' . $imageFilename . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="<?= escape($confirmMessage) ?>">
+                        <input type="hidden" name="_csrf" value="<?= escape($csrfToken) ?>">
+                        <button class="button button-quiet-danger" type="submit" aria-label="<?= escape('Bild ' . $imageFilename . ' löschen') ?>">Löschen</button>
                     </form>
                 </li>
             <?php endforeach; ?>
@@ -156,11 +156,11 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
         <?php if ($imagePagination['pageCount'] > 1): ?>
             <nav class="pagination" aria-label="Seitennavigation Bilder">
                 <?php if ($imagePagination['page'] > 1): ?>
-                    <a href="<?= Recipe\Html::escape($adminUrl(['imagePage' => $imagePagination['page'] - 1], 'image-list-title')) ?>">Vorherige</a>
+                    <a href="<?= escape($adminUrl(['imagePage' => $imagePagination['page'] - 1], 'image-list-title')) ?>">Vorherige</a>
                 <?php endif; ?>
                 <span><?= $imagePagination['start'] ?>–<?= $imagePagination['end'] ?> von <?= $imagePagination['total'] ?></span>
                 <?php if ($imagePagination['page'] < $imagePagination['pageCount']): ?>
-                    <a href="<?= Recipe\Html::escape($adminUrl(['imagePage' => $imagePagination['page'] + 1], 'image-list-title')) ?>">Nächste</a>
+                    <a href="<?= escape($adminUrl(['imagePage' => $imagePagination['page'] + 1], 'image-list-title')) ?>">Nächste</a>
                 <?php endif; ?>
             </nav>
         <?php endif; ?>
@@ -177,13 +177,13 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
             <?php $menuNames = ['header' => 'Kopfzeile', 'footer' => 'Fußzeile']; ?>
             <?php foreach ($pages as $pageItem): ?>
                 <li>
-                    <a href="/page/<?= Recipe\Html::escape($pageItem['slug']) ?>"><?= Recipe\Html::escape($pageItem['page']['title']) ?></a>
+                    <a href="/page/<?= escape($pageItem['slug']) ?>"><?= escape($pageItem['page']['title']) ?></a>
                     <div class="admin-list-actions">
-                        <?php $pageMenus = array_map(static fn (string $menu): string => $menuNames[$menu], Recipe\PageValidator::menus($pageItem['page'])); ?>
-                        <span class="admin-list-note"><?= Recipe\Html::escape($pageMenus === [] ? 'Ohne Menülink' : 'In der ' . implode(' und ', $pageMenus)) ?></span>
-                        <form method="post" action="<?= Recipe\Html::escape('/admin/delete-page/' . $pageItem['slug'] . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="Diese Seite löschen?">
-                            <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
-                            <button class="button button-quiet-danger" type="submit" aria-label="<?= Recipe\Html::escape('Seite ' . $pageItem['page']['title'] . ' löschen') ?>">Löschen</button>
+                        <?php $pageMenus = array_map(static fn (string $menu): string => $menuNames[$menu], (new Recipe\PageValidator())->menus($pageItem['page'])); ?>
+                        <span class="admin-list-note"><?= escape($pageMenus === [] ? 'Ohne Menülink' : 'In der ' . implode(' und ', $pageMenus)) ?></span>
+                        <form method="post" action="<?= escape('/admin/delete-page/' . $pageItem['slug'] . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="Diese Seite löschen?">
+                            <input type="hidden" name="_csrf" value="<?= escape($csrfToken) ?>">
+                            <button class="button button-quiet-danger" type="submit" aria-label="<?= escape('Seite ' . $pageItem['page']['title'] . ' löschen') ?>">Löschen</button>
                         </form>
                     </div>
                 </li>

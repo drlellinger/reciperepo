@@ -11,8 +11,11 @@ final class PageRepository
      * Das Verzeichnis wird erst beim ersten Speichern angelegt: Die Seiten werden für die
      * Navigation bei jedem Aufruf gelesen, und ohne Seiten soll dabei nichts geschrieben werden.
      */
-    public function __construct(private readonly string $directory)
-    {
+    public function __construct(
+        private readonly string $directory,
+        private readonly PageValidator $validator = new PageValidator(),
+        private readonly Slugger $slugger = new Slugger(),
+    ) {
     }
 
     /**
@@ -36,7 +39,7 @@ final class PageRepository
     {
         $menus = array_fill_keys(PageValidator::MENUS, []);
         foreach ($this->all() as $item) {
-            foreach (PageValidator::menus($item['page']) as $menu) {
+            foreach ($this->validator->menus($item['page']) as $menu) {
                 $menus[$menu][] = ['slug' => $item['slug'], 'title' => $item['page']['title']];
             }
         }
@@ -56,7 +59,7 @@ final class PageRepository
             throw new RuntimeException('Das Seitenverzeichnis konnte nicht angelegt werden.');
         }
 
-        $slug = RecipeValidator::slug($page['title']);
+        $slug = $this->slugger->slug($page['title']);
         $temporaryPath = tempnam($this->directory, '.page-');
         if ($temporaryPath === false) {
             throw new RuntimeException('Eine temporäre Seitendatei konnte nicht angelegt werden.');
@@ -95,7 +98,7 @@ final class PageRepository
         return [
             'slug' => $slug,
             'yaml' => $contents,
-            'page' => PageValidator::parse($contents),
+            'page' => $this->validator->parse($contents),
             'modifiedAt' => (int) filemtime($path),
         ];
     }

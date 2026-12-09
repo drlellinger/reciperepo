@@ -1,15 +1,16 @@
+<?php $footerMarkdown = new \Recipe\FooterMarkdownRenderer(); ?>
 </main>
 <footer class="site-footer">
-    <span><?= \Recipe\FooterMarkdownRenderer::render((string) $appConfig['footer_name']) ?></span>
+    <span><?= $footerMarkdown->render((string) $appConfig['footer_name']) ?></span>
     <nav class="footer-links" aria-label="Weitere Informationen">
         <?php foreach ($menuPages['footer'] ?? [] as $menuPage): ?>
             <a href="/page/<?= escape($menuPage['slug']) ?>" <?= ($path ?? '') === '/page/' . $menuPage['slug'] ? 'aria-current="page"' : '' ?>><?= escape($menuPage['title']) ?></a>
         <?php endforeach; ?>
         <?php if (is_string($appConfig['privacy_url']) && $appConfig['privacy_url'] !== ''): ?>
-            <?= \Recipe\FooterMarkdownRenderer::renderLinkSetting($appConfig['privacy_url'], 'Datenschutzerklärung') ?>
+            <?= $footerMarkdown->renderLinkSetting($appConfig['privacy_url'], 'Datenschutzerklärung') ?>
         <?php endif; ?>
         <?php if (is_string($appConfig['imprint_url']) && $appConfig['imprint_url'] !== ''): ?>
-            <?= \Recipe\FooterMarkdownRenderer::renderLinkSetting($appConfig['imprint_url'], 'Impressum') ?>
+            <?= $footerMarkdown->renderLinkSetting($appConfig['imprint_url'], 'Impressum') ?>
         <?php endif; ?>
     </nav>
 </footer>
