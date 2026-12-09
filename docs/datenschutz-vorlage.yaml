@@ -1,0 +1,150 @@
+# Vorlage für eine Datenschutzerklärung als eigene Seite.
+#
+# Verwendung:
+#   1. Alle Platzhalter in eckigen Klammern ersetzen, zum Beispiel [Vor- und Nachname].
+#   2. Abschnitte streichen, die auf deine Instanz nicht zutreffen, und fehlende ergänzen.
+#   3. Den Hinweisblock direkt unter "blocks:" entfernen.
+#   4. Die Datei in der Verwaltung hochladen. Die Seite ist dann unter /page/datenschutz erreichbar.
+#
+# Zeilen mit # sind Kommentare und erscheinen nicht auf der Seite.
+# Wenn du den Link über RECIPEREPO_PRIVACY_URL=/page/datenschutz in die Fußzeile setzt,
+# entferne "menu: footer", sonst erscheint der Link doppelt.
+version: 1
+type: page
+title: Datenschutz
+summary: Welche personenbezogenen Daten beim Besuch dieser Rezeptsammlung verarbeitet werden und welche Rechte du hast.
+menu: footer
+blocks:
+  # ---------------------------------------------------------------------------
+  # HINWEISBLOCK: vor der Veröffentlichung entfernen.
+  # ---------------------------------------------------------------------------
+  - type: text
+    text: |
+      **Hinweis: Diese Datenschutzerklärung ist nur eine Vorlage.**
+      Sie wurde für eine typische reciperepo-Installation auf einem eigenen Webserver geschrieben und ist keine Rechtsberatung. Als Betreiber dieser Instanz musst du dich selbst mit dem Datenschutz auseinandersetzen, prüfen, welche Daten bei dir tatsächlich verarbeitet werden, und die Erklärung entsprechend anpassen. Im Zweifel lass sie rechtlich prüfen.
+      Entferne diesen Hinweis, bevor du die Seite veröffentlichst.
+
+  - type: heading
+    text: 1. Verantwortlicher
+  - type: text
+    text: |
+      Verantwortlich für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO) ist:
+      [Vor- und Nachname bzw. Name der Organisation]
+      [Straße und Hausnummer]
+      [Postleitzahl und Ort]
+      E-Mail: [E-Mail-Adresse]
+
+  - type: heading
+    text: 2. Das Wichtigste in Kürze
+  - type: text
+    text: |
+      Diese Rezeptsammlung kommt ohne Benutzerkonten, Kontaktformular, Kommentare, Newsletter, Werbung und Analyse- oder Trackingdienste aus. Beim normalen Besuch werden keine Cookies gesetzt.
+      Personenbezogene Daten fallen vor allem an, weil dein Browser beim Aufruf technisch notwendige Angaben wie deine IP-Adresse übermittelt. Einzelne Rezepte können außerdem Inhalte von fremden Servern einbinden. Was das bedeutet, steht in den folgenden Abschnitten.
+
+  # HINWEIS: Bei einem gemieteten Server (V-Server, Root-Server, Webhosting) ist der Anbieter
+  # Auftragsverarbeiter. Dann Anbieter nennen und einen Vertrag zur Auftragsverarbeitung
+  # nach Art. 28 DSGVO abschließen. Bei einem Server in den eigenen Räumen den zweiten Absatz streichen.
+  - type: heading
+    text: 3. Hosting
+  - type: text
+    text: |
+      Diese Website wird auf einem eigenen Webserver betrieben. Die Inhalte und die bei ihrem Abruf anfallenden Daten werden auf diesem Server verarbeitet und nicht an Dritte weitergegeben, soweit diese Erklärung nichts anderes sagt.
+      Der Server steht im Rechenzentrum von [Name und Anschrift des Anbieters] in [Land]. Mit dem Anbieter besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.
+
+  # HINWEIS: Prüfe in der Konfiguration von Apache, Nginx oder Docker, was tatsächlich protokolliert
+  # und wie lange es aufbewahrt wird (z. B. logrotate). Viele Standardeinstellungen speichern die
+  # volle IP-Adresse. Die Angaben unten an deine Einstellungen anpassen.
+  - type: heading
+    text: 4. Server-Logdateien
+  - type: text
+    text: |
+      Bei jedem Aufruf einer Seite speichert der Webserver automatisch Informationen in Logdateien, die dein Browser übermittelt:
+      - IP-Adresse des anfragenden Geräts
+      - Datum und Uhrzeit des Zugriffs
+      - aufgerufene Adresse und übertragene Datenmenge
+      - HTTP-Statuscode
+      - zuvor besuchte Seite (Referrer), sofern übermittelt
+      - Browsertyp und Betriebssystem (User-Agent)
+      Diese Daten werden benötigt, um die Website auszuliefern, ihre Sicherheit und Stabilität zu gewährleisten und Fehler oder Angriffe zu erkennen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse liegt im sicheren und fehlerfreien Betrieb der Website.
+      Die Logdateien werden nach [7] Tagen automatisch gelöscht. Daten, die zur Aufklärung eines Sicherheitsvorfalls benötigt werden, bewahren wir bis zu dessen Klärung auf.
+
+  - type: heading
+    text: 5. Verschlüsselung
+  - type: text
+    text: Diese Website wird ausschließlich über eine verschlüsselte Verbindung (HTTPS mit TLS) ausgeliefert. Daten, die du an die Website überträgst, können dadurch unterwegs nicht von Dritten mitgelesen werden.
+
+  - type: heading
+    text: 6. Cookies
+  - type: text
+    text: |
+      Beim Lesen von Rezepten und Seiten werden keine Cookies gesetzt und keine Daten im Speicher deines Browsers abgelegt.
+      Nur im passwortgeschützten Verwaltungsbereich, der dem Betreiber vorbehalten ist, wird ein Sitzungscookie gesetzt. Es schützt Formulare vor missbräuchlichen Anfragen und wird gelöscht, wenn der Browser geschlossen wird. Das Cookie ist technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG); Rechtsgrundlage für die damit verbundene Verarbeitung ist Art. 6 Abs. 1 lit. f DSGVO.
+
+  # HINWEIS: Nur behalten, wenn Rezepte oder Seiten Bilder, Videos oder Audio über eine externe
+  # https-Adresse einbinden. Hochgeladene Bilder (/uploads/images/...) liegen auf deinem Server
+  # und sind hiervon nicht betroffen. Die tatsächlich genutzten Quellen eintragen.
+  - type: heading
+    text: 7. Eingebundene Inhalte von anderen Servern
+  - type: text
+    text: |
+      Einige Rezepte zeigen Bilder, Videos oder Audiodateien an, die nicht auf unserem Server liegen, sondern direkt von einem fremden Server geladen werden. Dabei stellt dein Browser eine Verbindung zu diesem Server her und übermittelt ihm technisch bedingt deine IP-Adresse sowie die üblichen Angaben deines Browsers. Auf die weitere Verarbeitung durch den jeweiligen Anbieter haben wir keinen Einfluss.
+      Wir binden solche Inhalte ein, um die Rezepte anschaulich zu gestalten, ohne jede Datei selbst speichern zu müssen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.
+      Derzeit werden Inhalte von folgenden Anbietern eingebunden: [zum Beispiel Wikimedia Commons, Wikimedia Foundation Inc., USA].
+
+  # HINWEIS: Nur behalten, wenn Rezepte YouTube-Blöcke enthalten. reciperepo lädt YouTube-Videos
+  # im erweiterten Datenschutzmodus, die Verbindung zu Google entsteht aber schon beim Seitenaufruf,
+  # nicht erst beim Abspielen. Ob dafür eine Einwilligung nötig ist, wird rechtlich unterschiedlich
+  # beurteilt. Im Zweifel auf YouTube-Blöcke verzichten und stattdessen einen Link-Block verwenden.
+  - type: heading
+    text: 8. YouTube-Videos
+  - type: text
+    text: |
+      Einige Rezepte enthalten Videos der Plattform YouTube. Anbieter ist die Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.
+      Die Videos werden im erweiterten Datenschutzmodus über die Adresse youtube-nocookie.com eingebunden. Beim Aufruf einer Seite mit einem Video baut dein Browser eine Verbindung zu Servern von Google auf; dabei werden insbesondere deine IP-Adresse, die aufgerufene Seite und Angaben zu deinem Browser übermittelt. Spielst du ein Video ab, kann YouTube weitere Daten erheben und Informationen auf deinem Gerät speichern.
+      Google verarbeitet Daten möglicherweise auch in den USA. Google LLC ist nach dem EU-US Data Privacy Framework zertifiziert, auf dessen Grundlage die EU-Kommission ein angemessenes Datenschutzniveau festgestellt hat (Art. 45 DSGVO).
+      Wir nutzen YouTube, um Arbeitsschritte anschaulich zu zeigen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Weitere Informationen findest du in der Datenschutzerklärung von Google.
+  - type: link
+    url: https://policies.google.com/privacy
+    label: Datenschutzerklärung von Google
+
+  - type: heading
+    text: 9. Links zu anderen Websites
+  - type: text
+    text: Rezepte und Seiten können Links zu anderen Websites enthalten. Daten werden erst übertragen, wenn du einem solchen Link folgst. Für die Verarbeitung auf der verlinkten Website ist deren Betreiber verantwortlich.
+
+  - type: heading
+    text: 10. Teilen und PDF-Download
+  - type: text
+    text: |
+      Mit der Schaltfläche zum Teilen wird die Teilen-Funktion deines Geräts geöffnet oder die Adresse des Rezepts in deine Zwischenablage kopiert. Dabei werden keine Daten an uns oder an soziale Netzwerke übertragen; wohin du das Rezept weitergibst, entscheidest du selbst.
+      Rezepte als PDF werden auf unserem Server erzeugt. Dafür werden keine weiteren Daten über dich verarbeitet als beim normalen Seitenaufruf.
+
+  - type: heading
+    text: 11. Deine Rechte
+  - type: text
+    text: |
+      Du hast gegenüber dem Verantwortlichen folgende Rechte bezüglich der dich betreffenden personenbezogenen Daten:
+      - Auskunft (Art. 15 DSGVO)
+      - Berichtigung (Art. 16 DSGVO)
+      - Löschung (Art. 17 DSGVO)
+      - Einschränkung der Verarbeitung (Art. 18 DSGVO)
+      - Datenübertragbarkeit (Art. 20 DSGVO)
+      **Widerspruchsrecht:** Soweit wir Daten auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeiten, kannst du aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO).
+      Wende dich dafür an die oben unter „Verantwortlicher“ genannte Adresse.
+
+  # HINWEIS: Die zuständige Aufsichtsbehörde richtet sich nach dem Sitz des Betreibers.
+  # Eine Liste der Behörden in Deutschland gibt es bei der Datenschutzkonferenz (datenschutzkonferenz-online.de).
+  - type: heading
+    text: 12. Beschwerderecht
+  - type: text
+    text: |
+      Du hast das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren, wenn du der Ansicht bist, dass die Verarbeitung deiner Daten gegen die DSGVO verstößt (Art. 77 DSGVO). Zuständig für uns ist:
+      [Name und Anschrift der zuständigen Aufsichtsbehörde]
+
+  - type: heading
+    text: 13. Pflicht zur Bereitstellung und automatisierte Entscheidungen
+  - type: text
+    text: Du bist weder gesetzlich noch vertraglich verpflichtet, uns personenbezogene Daten bereitzustellen. Ohne die technisch übermittelten Daten kann die Website allerdings nicht ausgeliefert werden. Eine automatisierte Entscheidungsfindung einschließlich Profiling (Art. 22 DSGVO) findet nicht statt.
+
+  - type: text
+    text: "Stand: [Monat Jahr]"

@@ -124,6 +124,12 @@ blocks:
 
 Ein Beispiel findest du in [examples/ueber-diese-sammlung.yaml](examples/ueber-diese-sammlung.yaml).
 
+### Vorlage für die Datenschutzerklärung
+
+[datenschutz-vorlage.yaml](datenschutz-vorlage.yaml) ist eine Vorlage für eine Datenschutzerklärung nach DSGVO, zugeschnitten auf reciperepo auf einem eigenen Webserver.
+**Sie ist keine Rechtsberatung:** Als Betreiber musst du prüfen, welche Daten deine Instanz tatsächlich verarbeitet, und die Erklärung anpassen. Ersetze die Platzhalter in eckigen Klammern, streiche Abschnitte, die bei dir nicht zutreffen, und entferne den Hinweisblock am Anfang.
+Nach dem Hochladen ist die Seite unter `/page/datenschutz` erreichbar.
+
 ## Häufige Fehler
 
 ### 413 Fehler bei Uploads
