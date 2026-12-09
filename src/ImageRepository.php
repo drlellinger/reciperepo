@@ -92,18 +92,17 @@ final class ImageRepository
     }
 
     /**
-     * Ordnet jedem hochgeladenen Bild die Titel der Rezepte zu, die es verwenden.
+     * Ordnet jedem hochgeladenen Bild die Titel der Rezepte und Seiten zu, die es verwenden.
      *
-     * @param list<array{recipe: array}> $items Einträge aus RecipeRepository::all()
-     * @return array<string, list<string>> Dateiname => Rezepttitel
+     * @param list<array{title: string, image?: array, blocks?: list<array>}> $documents validierte Rezepte oder Seiten
+     * @return array<string, list<string>> Dateiname => Titel
      */
-    public static function usage(array $items): array
+    public static function usage(array $documents): array
     {
         $usage = [];
-        foreach ($items as $item) {
-            $recipe = $item['recipe'];
-            $urls = [$recipe['image']['url'] ?? null];
-            foreach ($recipe['blocks'] ?? [] as $block) {
+        foreach ($documents as $document) {
+            $urls = [$document['image']['url'] ?? null];
+            foreach ($document['blocks'] ?? [] as $block) {
                 if (($block['type'] ?? null) === 'image') {
                     $urls[] = $block['url'] ?? null;
                 }
@@ -115,8 +114,8 @@ final class ImageRepository
                     continue;
                 }
                 $usage[$match[1]] ??= [];
-                if (!in_array($recipe['title'], $usage[$match[1]], true)) {
-                    $usage[$match[1]][] = $recipe['title'];
+                if (!in_array($document['title'], $usage[$match[1]], true)) {
+                    $usage[$match[1]][] = $document['title'];
                 }
             }
         }

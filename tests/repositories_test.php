@@ -117,12 +117,12 @@ YAML;
 
         $usedFilename = str_repeat('a', 32) . '.jpg';
         $usage = Recipe\ImageRepository::usage([
-            ['recipe' => ['title' => 'Zitronenreis', 'image' => ['url' => 'https://example.org/uploads/images/' . $usedFilename], 'blocks' => [
+            ['title' => 'Zitronenreis', 'image' => ['url' => 'https://example.org/uploads/images/' . $usedFilename], 'blocks' => [
                 ['type' => 'image', 'url' => '/uploads/images/' . $usedFilename],
                 ['type' => 'image', 'url' => 'https://upload.wikimedia.org/lemon.jpg'],
                 ['type' => 'video', 'url' => '/uploads/images/' . str_repeat('b', 32) . '.jpg'],
-            ]]],
-            ['recipe' => ['title' => 'Linsensuppe', 'blocks' => [['type' => 'image', 'url' => '/uploads/images/' . $usedFilename . '?v=2']]]],
+            ]],
+            ['title' => 'Linsensuppe', 'blocks' => [['type' => 'image', 'url' => '/uploads/images/' . $usedFilename . '?v=2']]],
         ]);
         check($usage === [$usedFilename => ['Zitronenreis', 'Linsensuppe']], 'Die Bildverwendung listet jedes Rezept einmal und ignoriert externe Bilder und andere Blocktypen.');
     } finally {

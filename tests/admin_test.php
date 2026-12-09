@@ -25,6 +25,7 @@ function renderAdminTemplate(array $variables): string
         'images' => $images,
         'imagePagination' => \Recipe\Pagination::slice($images, 1, 20),
         'imageUsage' => [],
+        'pages' => [],
         'llmAuthoring' => '',
         'siteOrigin' => 'https://example.org',
         'appConfig' => ['version' => require dirname(__DIR__) . '/config/version.php'],
@@ -66,7 +67,25 @@ function runAdminTests(): void
         'images' => [['url' => '/uploads/images/test.jpg']],
         'imageUsage' => ['test.jpg' => ['Zitronenreis', 'Linsen & Reis']],
     ]);
-    check(str_contains($usedHtml, 'data-confirm="Dieses Bild wird in 2 Rezepten verwendet (Zitronenreis, Linsen &amp; Reis) und fehlt dort nach dem Löschen. Trotzdem löschen?"'), 'Die Rückfrage warnt, wenn das Bild noch in Rezepten verwendet wird.');
+    check(str_contains($usedHtml, 'data-confirm="Dieses Bild wird noch verwendet in: Zitronenreis, Linsen &amp; Reis. Es fehlt dort nach dem Löschen. Trotzdem löschen?"'), 'Die Rückfrage warnt, wenn das Bild noch in Rezepten oder Seiten verwendet wird.');
+
+    check(str_contains($html, 'Noch keine eigenen Seiten vorhanden.'), 'Ohne Seiten erklärt die Verwaltung, wie Seiten angelegt werden.');
+    $recipesPosition = strpos($html, 'id="recipes-title"');
+    $imagesPosition = strpos($html, 'id="image-list-title"');
+    $pagesPosition = strpos($html, 'id="pages-title"');
+    check($recipesPosition !== false && $imagesPosition !== false && $pagesPosition !== false && $recipesPosition < $imagesPosition && $imagesPosition < $pagesPosition, 'Die Verwaltung zeigt Rezepte, dann Bilder, dann Seiten.');
+    $pagesHtml = renderAdminTemplate([
+        'pages' => [
+            ['slug' => 'datenschutz', 'page' => ['title' => 'Datenschutz', 'menu' => 'footer']],
+            ['slug' => 'allergene', 'page' => ['title' => 'Allergene & Hinweise']],
+            ['slug' => 'kontakt', 'page' => ['title' => 'Kontakt', 'menu' => ['header', 'footer']]],
+        ],
+    ]);
+    check(str_contains($pagesHtml, '<a href="/page/datenschutz">Datenschutz</a>') && str_contains($pagesHtml, 'In der Fußzeile'), 'Die Verwaltung listet Seiten mit ihrem Menü.');
+    check(str_contains($pagesHtml, '<a href="/page/allergene">Allergene &amp; Hinweise</a>') && str_contains($pagesHtml, 'Ohne Menülink'), 'Seiten ohne Menü werden als solche gekennzeichnet.');
+    check(preg_match('~<form method="post" action="/admin/delete-page/datenschutz" data-confirm="Diese Seite löschen\?">\s*<input type="hidden" name="_csrf" value="test-csrf-token">~', $pagesHtml) === 1, 'Seiten haben ein Löschformular mit Rückfrage und CSRF-Token.');
+    check(str_contains($pagesHtml, 'aria-label="Seite Allergene &amp; Hinweise löschen"'), 'Der Löschbutton benennt die Seite für Screenreader.');
+    check(str_contains($pagesHtml, 'In der Kopfzeile und Fußzeile'), 'Seiten in mehreren Menüs nennen alle Menüs.');
 
     $emptyHtml = renderAdminTemplate([]);
     check(!str_contains($emptyHtml, 'Hochgeladene Bilder'), 'Ohne Bilder wird der Bildabschnitt nicht gerendert.');

@@ -194,6 +194,8 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 .admin-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; border-bottom: 1px solid var(--line); }
 .admin-list li > a { font-weight: 600; text-decoration: none; }
 .admin-list form { margin: 0; }
+.admin-list-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 12px; }
+.admin-list-note { color: var(--muted); font-size: 0.82rem; }
 .image-list-heading { margin: 24px 0 10px; font-size: 1.1rem; }
 .image-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .image-list-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }

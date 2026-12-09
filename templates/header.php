@@ -51,6 +51,9 @@
     </a>
     <nav class="site-nav" aria-label="Hauptnavigation">
         <a href="/" <?= ($path === '/' || str_starts_with($path, '/recipe/')) ? 'aria-current="page"' : '' ?>>Rezepte</a>
+        <?php foreach ($menuPages['header'] ?? [] as $menuPage): ?>
+            <a href="/page/<?= escape($menuPage['slug']) ?>" <?= $path === '/page/' . $menuPage['slug'] ? 'aria-current="page"' : '' ?>><?= escape($menuPage['title']) ?></a>
+        <?php endforeach; ?>
         <a href="/admin" <?= $isAdmin ? 'aria-current="page"' : '' ?>>Verwaltung</a>
     </nav>
 </header>

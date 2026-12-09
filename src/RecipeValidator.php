@@ -8,34 +8,36 @@ use Symfony\Component\Yaml\Yaml;
 
 final class RecipeValidator
 {
-    public static function parse(string $contents): array
+    /**
+     * Liest eine YAML-Datei mit den gemeinsamen Grenzen für Rezepte und Seiten.
+     */
+    public static function parseYaml(string $contents): mixed
     {
         if ($contents === '' || strlen($contents) > 1048576) {
             throw new InvalidArgumentException('Die YAML-Datei ist leer oder größer als 1 MB.');
         }
 
         try {
-            $recipe = Yaml::parse($contents, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+            return Yaml::parse($contents, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
         } catch (\Throwable $exception) {
             throw new InvalidArgumentException('Die YAML-Datei kann nicht gelesen werden.', 0, $exception);
         }
+    }
+
+    public static function parse(string $contents): array
+    {
+        $recipe = self::parseYaml($contents);
 
         if (!is_array($recipe) || ($recipe['version'] ?? null) !== 1) {
             throw new InvalidArgumentException('Das Rezept muss version: 1 enthalten.');
         }
         self::validateKeys($recipe, ['version', 'title', 'summary', 'aliases', 'tags', 'image', 'blocks'], 'Rezept');
 
-        if (!isset($recipe['title']) || !is_string($recipe['title']) || trim($recipe['title']) === '' || strlen($recipe['title']) > 160) {
-            throw new InvalidArgumentException('Der Titel muss zwischen 1 und 160 Zeichen lang sein.');
-        }
-
+        self::validateTitle($recipe['title'] ?? null);
         if (!isset($recipe['blocks']) || !is_array($recipe['blocks']) || !array_is_list($recipe['blocks'])) {
             throw new InvalidArgumentException('blocks muss eine geordnete Liste sein.');
         }
-
-        if (array_key_exists('summary', $recipe) && (!is_string($recipe['summary']) || trim($recipe['summary']) === '')) {
-            throw new InvalidArgumentException('summary muss ein nicht leerer Text sein.');
-        }
+        self::validateSummary($recipe);
 
         if (array_key_exists('aliases', $recipe)) {
             self::validateAliases($recipe['aliases']);
@@ -59,11 +61,40 @@ final class RecipeValidator
             }
         }
 
-        foreach ($recipe['blocks'] as $index => $block) {
-            self::validateBlock($block, $index + 1);
-        }
+        self::validateBlocks($recipe['blocks']);
 
         return $recipe;
+    }
+
+    public static function validateTitle(mixed $title): void
+    {
+        if (!is_string($title) || trim($title) === '' || strlen($title) > 160) {
+            throw new InvalidArgumentException('Der Titel muss zwischen 1 und 160 Zeichen lang sein.');
+        }
+    }
+
+    public static function validateSummary(array $document): void
+    {
+        if (array_key_exists('summary', $document) && (!is_string($document['summary']) || trim($document['summary']) === '')) {
+            throw new InvalidArgumentException('summary muss ein nicht leerer Text sein.');
+        }
+    }
+
+    /**
+     * Prüft die Inhaltsblöcke. Zeitangaben (duration, waiting) gibt es nur in Rezepten.
+     */
+    public static function validateBlocks(mixed $blocks, bool $allowTimes = true): void
+    {
+        if (!is_array($blocks) || !array_is_list($blocks)) {
+            throw new InvalidArgumentException('blocks muss eine geordnete Liste sein.');
+        }
+
+        foreach ($blocks as $index => $block) {
+            if (!$allowTimes && is_array($block) && (array_key_exists('duration', $block) || array_key_exists('waiting', $block))) {
+                throw new InvalidArgumentException('Inhaltsblock ' . ($index + 1) . ' enthält eine Zeitangabe; duration und waiting gibt es nur in Rezepten.');
+            }
+            self::validateBlock($block, $index + 1);
+        }
     }
 
     public static function totalDuration(array $recipe): int

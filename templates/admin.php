@@ -23,7 +23,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
 
 <div class="upload-panels">
     <section class="admin-section upload-panel" aria-labelledby="recipe-upload-title">
-        <h2 id="recipe-upload-title">Rezept-YAML</h2>
+        <h2 id="recipe-upload-title">Rezept- und Seiten-YAML</h2>
         <form class="upload-form" method="post" action="/admin/upload" enctype="multipart/form-data">
             <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
             <div class="file-field">
@@ -33,7 +33,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
                 </div>
                 <input id="recipe-file" type="file" name="recipe[]" accept=".yaml,.yml,application/yaml,text/yaml" multiple required>
             </div>
-            <button class="button button-primary" type="submit">Rezept importieren</button>
+            <button class="button button-primary" type="submit">YAML importieren</button>
         </form>
     </section>
 
@@ -123,7 +123,7 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
                     $usedIn = $imageUsage[$imageFilename] ?? [];
                     $confirmMessage = $usedIn === []
                         ? 'Dieses Bild löschen?'
-                        : 'Dieses Bild wird in ' . (count($usedIn) === 1 ? '1 Rezept' : count($usedIn) . ' Rezepten') . ' verwendet (' . implode(', ', $usedIn) . ') und fehlt dort nach dem Löschen. Trotzdem löschen?';
+                        : 'Dieses Bild wird noch verwendet in: ' . implode(', ', $usedIn) . '. Es fehlt dort nach dem Löschen. Trotzdem löschen?';
                     $returnQuery = (string) parse_url($adminUrl(), PHP_URL_QUERY);
                     ?>
                     <form method="post" action="<?= Recipe\Html::escape('/admin/delete-image/' . $imageFilename . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="<?= Recipe\Html::escape($confirmMessage) ?>">
@@ -146,3 +146,28 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
         <?php endif; ?>
     </section>
 <?php endif; ?>
+
+<section class="admin-section" aria-labelledby="pages-title">
+    <h2 id="pages-title">Seiten</h2>
+    <?php if ($pages === []): ?>
+        <p class="quiet-message">Noch keine eigenen Seiten vorhanden. Seiten wie Datenschutz oder Impressum sind YAML-Dateien mit <code>type: page</code> und werden oben zusammen mit Rezepten importiert.</p>
+    <?php else: ?>
+        <ul class="admin-list">
+            <?php $returnQuery = (string) parse_url($adminUrl(), PHP_URL_QUERY); ?>
+            <?php $menuNames = ['header' => 'Kopfzeile', 'footer' => 'Fußzeile']; ?>
+            <?php foreach ($pages as $pageItem): ?>
+                <li>
+                    <a href="/page/<?= Recipe\Html::escape($pageItem['slug']) ?>"><?= Recipe\Html::escape($pageItem['page']['title']) ?></a>
+                    <div class="admin-list-actions">
+                        <?php $pageMenus = array_map(static fn (string $menu): string => $menuNames[$menu], Recipe\PageValidator::menus($pageItem['page'])); ?>
+                        <span class="admin-list-note"><?= Recipe\Html::escape($pageMenus === [] ? 'Ohne Menülink' : 'In der ' . implode(' und ', $pageMenus)) ?></span>
+                        <form method="post" action="<?= Recipe\Html::escape('/admin/delete-page/' . $pageItem['slug'] . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="Diese Seite löschen?">
+                            <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
+                            <button class="button button-quiet-danger" type="submit" aria-label="<?= Recipe\Html::escape('Seite ' . $pageItem['page']['title'] . ' löschen') ?>">Löschen</button>
+                        </form>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
