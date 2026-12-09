@@ -24,6 +24,7 @@ function renderAdminTemplate(array $variables): string
         'visibleEnd' => 0,
         'images' => $images,
         'imagePagination' => \Recipe\Pagination::slice($images, 1, 20),
+        'imageUsage' => [],
         'llmAuthoring' => '',
         'siteOrigin' => 'https://example.org',
         'appConfig' => ['version' => require dirname(__DIR__) . '/config/version.php'],
@@ -57,6 +58,15 @@ function runAdminTests(): void
     check(str_contains($html, '<span class="admin-version">Version 1.0.0</span>'), 'Admin-Ansicht zeigt die Version aus der separaten Konfigurationsdatei.');
     check(str_contains($html, '<span class="asset-frame asset-frame-preview"><img src="/uploads/images/test.jpg" alt="" loading="lazy"></span>'), 'Admin-Bildvorschauen erhalten den Ladezustand.');
     check(!str_contains($html, 'Seitennavigation Bilder'), 'Bei nur einer Bilderseite wird keine Bilder-Seitennavigation gerendert.');
+    check(str_contains($html, '<form method="post" action="/admin/delete-image/test.jpg" data-confirm="Dieses Bild löschen?">'), 'Jedes Bild erhält ein Löschformular mit Rückfrage.');
+    check(preg_match('~action="/admin/delete-image/test\.jpg"[^>]*>\s*<input type="hidden" name="_csrf" value="test-csrf-token">~', $html) === 1, 'Das Löschformular für Bilder enthält das CSRF-Token.');
+    check(str_contains($html, 'aria-label="Bild test.jpg löschen">Löschen</button>'), 'Der Löschbutton benennt das Bild für Screenreader.');
+
+    $usedHtml = renderAdminTemplate([
+        'images' => [['url' => '/uploads/images/test.jpg']],
+        'imageUsage' => ['test.jpg' => ['Zitronenreis', 'Linsen & Reis']],
+    ]);
+    check(str_contains($usedHtml, 'data-confirm="Dieses Bild wird in 2 Rezepten verwendet (Zitronenreis, Linsen &amp; Reis) und fehlt dort nach dem Löschen. Trotzdem löschen?"'), 'Die Rückfrage warnt, wenn das Bild noch in Rezepten verwendet wird.');
 
     $emptyHtml = renderAdminTemplate([]);
     check(!str_contains($emptyHtml, 'Hochgeladene Bilder'), 'Ohne Bilder wird der Bildabschnitt nicht gerendert.');
@@ -93,5 +103,6 @@ function runAdminTests(): void
     check(str_contains($pagedHtml, 'href="/admin?q=Reis+%26+Co&amp;page=2&amp;imagePage=3#image-list-title">Nächste</a>'), 'Der Link zur nächsten Bilderseite behält den Rezeptzustand.');
     check(str_contains($pagedHtml, 'href="/admin?q=Reis+%26+Co&amp;page=3&amp;imagePage=2">Nächste</a>'), 'Die Rezept-Seitennavigation behält die aktuelle Bilderseite.');
     check(str_contains($pagedHtml, '<input type="hidden" name="imagePage" value="2">'), 'Das Rezept-Filterformular behält die aktuelle Bilderseite.');
+    check(str_contains($pagedHtml, 'action="/admin/delete-image/' . sprintf('%032d', 21) . '.jpg?q=Reis+%26+Co&amp;page=2&amp;imagePage=2"'), 'Das Löschen eines Bildes behält Listenzustand und Bilderseite.');
     check(str_contains($pagedHtml, 'class="reset-link" href="/admin?imagePage=2"'), 'Zurücksetzen der Rezeptfilter behält die aktuelle Bilderseite.');
 }

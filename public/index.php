@@ -99,11 +99,27 @@ function renderPage(string $template, string $title, array $variables = []): nev
     exit;
 }
 
-function redirectToAdmin(string $message, bool $isError = false): never
+function redirectToAdmin(string $message, bool $isError = false, string $location = '/admin'): never
 {
     $_SESSION['flash'] = ['message' => $message, 'error' => $isError];
-    header('Location: /admin', true, 303);
+    header('Location: ' . $location, true, 303);
     exit;
+}
+
+/**
+ * Rückweg in die Admin-Ansicht mit dem Listenzustand aus der Query der Formular-Action.
+ * Nur bekannte Parameter werden übernommen, die Ziel-URL bleibt immer /admin.
+ */
+function adminReturnUrl(string $fragment): string
+{
+    $query = [];
+    foreach (['q', 'sort', 'perPage', 'page', 'imagePage'] as $key) {
+        if (isset($_GET[$key]) && is_string($_GET[$key]) && $_GET[$key] !== '') {
+            $query[$key] = $_GET[$key];
+        }
+    }
+
+    return '/admin' . ($query === [] ? '' : '?' . http_build_query($query)) . '#' . $fragment;
 }
 
 function takeFlash(): ?array
@@ -302,6 +318,14 @@ if ($method === 'POST' && $isAdmin) {
             }
             redirectToAdmin('Rezept gelöscht.');
         }
+
+        if (preg_match('~\A/admin/delete-image/([a-f0-9]{32}\.(?:jpg|png|gif|webp))\z~', $path, $matches)) {
+            $returnUrl = adminReturnUrl('image-list-title');
+            if (!(new ImageRepository($root . '/public/uploads/images'))->delete($matches[1])) {
+                redirectToAdmin('Das Bild wurde nicht gefunden.', true, $returnUrl);
+            }
+            redirectToAdmin('Bild gelöscht.', false, $returnUrl);
+        }
     } catch (Throwable $exception) {
         redirectToAdmin($exception->getMessage(), true);
     }
@@ -492,6 +516,7 @@ if ($path === '/admin' && $method === 'GET') {
         'sort' => $sort,
         'images' => $imagePagination['items'],
         'imagePagination' => $imagePagination,
+        'imageUsage' => ImageRepository::usage($allItems),
         'llmAuthoring' => file_get_contents($root . '/docs/llm-yaml-authoring.md') ?: '',
         'csrfToken' => $_SESSION['_csrf'],
         'flash' => takeFlash(),

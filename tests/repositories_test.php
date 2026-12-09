@@ -105,6 +105,26 @@ YAML;
         check(count($repository->all()) === 1, 'Die Sammlung listet gespeicherte Rezepte.');
         check($repository->delete($slug), 'Rezept lässt sich löschen.');
         check(!$repository->delete($slug), 'Gelöschtes Rezept kann nicht erneut gelöscht werden.');
+
+        $imageCountBeforeDelete = count($imageRepository->all());
+        $imageFilename = basename($imageUrl);
+        check($imageRepository->delete($imageFilename), 'Hochgeladenes Bild lässt sich löschen.');
+        check(!is_file($directory . '/' . $imageFilename), 'Die Bilddatei wird beim Löschen entfernt.');
+        check(count($imageRepository->all()) === $imageCountBeforeDelete - 1, 'Gelöschtes Bild verschwindet aus der Bildliste.');
+        check(!$imageRepository->delete($imageFilename), 'Gelöschtes Bild kann nicht erneut gelöscht werden.');
+        rejectsAny(static fn () => $imageRepository->delete('../' . $imageFilename), 'Bildnamen mit Pfadanteilen werden beim Löschen abgelehnt.');
+        rejectsAny(static fn () => $imageRepository->delete($slug . '.yaml'), 'Nur Dateien im Upload-Format lassen sich als Bild löschen.');
+
+        $usedFilename = str_repeat('a', 32) . '.jpg';
+        $usage = Recipe\ImageRepository::usage([
+            ['recipe' => ['title' => 'Zitronenreis', 'image' => ['url' => 'https://example.org/uploads/images/' . $usedFilename], 'blocks' => [
+                ['type' => 'image', 'url' => '/uploads/images/' . $usedFilename],
+                ['type' => 'image', 'url' => 'https://upload.wikimedia.org/lemon.jpg'],
+                ['type' => 'video', 'url' => '/uploads/images/' . str_repeat('b', 32) . '.jpg'],
+            ]]],
+            ['recipe' => ['title' => 'Linsensuppe', 'blocks' => [['type' => 'image', 'url' => '/uploads/images/' . $usedFilename . '?v=2']]]],
+        ]);
+        check($usage === [$usedFilename => ['Zitronenreis', 'Linsensuppe']], 'Die Bildverwendung listet jedes Rezept einmal und ignoriert externe Bilder und andere Blocktypen.');
     } finally {
         foreach (glob($directory . '/*') ?: [] as $file) {
             unlink($file);

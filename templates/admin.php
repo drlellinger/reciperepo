@@ -118,6 +118,18 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
                     <span class="asset-frame asset-frame-preview"><img src="<?= Recipe\Html::escape($image['url']) ?>" alt="" loading="lazy"></span>
                     <input type="text" value="<?= Recipe\Html::escape($imageUrl) ?>" readonly aria-label="Bild-URL">
                     <button class="button button-copy" type="button" data-copy="<?= Recipe\Html::escape($imageUrl) ?>">Kopieren</button>
+                    <?php
+                    $imageFilename = basename($image['url']);
+                    $usedIn = $imageUsage[$imageFilename] ?? [];
+                    $confirmMessage = $usedIn === []
+                        ? 'Dieses Bild löschen?'
+                        : 'Dieses Bild wird in ' . (count($usedIn) === 1 ? '1 Rezept' : count($usedIn) . ' Rezepten') . ' verwendet (' . implode(', ', $usedIn) . ') und fehlt dort nach dem Löschen. Trotzdem löschen?';
+                    $returnQuery = (string) parse_url($adminUrl(), PHP_URL_QUERY);
+                    ?>
+                    <form method="post" action="<?= Recipe\Html::escape('/admin/delete-image/' . $imageFilename . ($returnQuery === '' ? '' : '?' . $returnQuery)) ?>" data-confirm="<?= Recipe\Html::escape($confirmMessage) ?>">
+                        <input type="hidden" name="_csrf" value="<?= Recipe\Html::escape($csrfToken) ?>">
+                        <button class="button button-quiet-danger" type="submit" aria-label="<?= Recipe\Html::escape('Bild ' . $imageFilename . ' löschen') ?>">Löschen</button>
+                    </form>
                 </li>
             <?php endforeach; ?>
         </ul>
