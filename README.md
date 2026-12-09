@@ -12,8 +12,12 @@
 	Rezepte übersichtlich sammeln, lesen und als PDF mitnehmen.
 </p>
 
+<p align="center">
+	<img src="https://github.com/drlellinger/reciperepo/actions/workflows/PHP-Tests.yml/badge.svg?branch=main" alt="PHP-Test Status">
+</p>
+	
 ## Deine Rezeptsammlung
-
+	
 reciperepo ist eine kleine, private Rezeptbibliothek für Menschen, die ihre Rezepte selbst besitzen und unkompliziert pflegen möchten. Statt verstreuter Notizen, Screenshots und Links liegen alle Lieblingsrezepte an einem Ort.
 
 Die Sammlung ist öffentlich lesbar und funktioniert auf dem Computer, Tablet und Smartphone. Die Verwaltung bleibt geschützt und ist für die Person gedacht, die Rezepte hinzufügt und aktualisiert.
