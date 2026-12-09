@@ -198,7 +198,15 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
 .admin-list-note { color: var(--muted); font-size: 0.82rem; }
 .image-list-heading { margin: 24px 0 10px; font-size: 1.1rem; }
 .image-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.image-list-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.image-list-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; }
+.image-list-item { position: relative; }
+.image-list-item .admin-list-note { min-width: 8.5em; padding: 0 4px; text-align: right; white-space: nowrap; }
+/* Verwendung eines Bildes: Tooltip bei Hover, Tastaturfokus und Antippen; Escape blendet ihn aus (app.js). */
+.usage-note { position: relative; border-radius: 4px; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.usage-note:focus-visible { outline: 3px solid rgba(183, 68, 52, 0.72); outline-offset: 3px; }
+.usage-tooltip { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 8px); display: grid; gap: 4px; width: max-content; max-width: min(320px, calc(100vw - 48px)); padding: 8px 10px; border-radius: 8px; background: var(--toast-background); box-shadow: 0 8px 24px rgb(32 55 46 / 18%); color: var(--toast-foreground); font-size: 0.78rem; line-height: 1.35; text-align: left; text-decoration: none; white-space: normal; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms; }
+.usage-tooltip::after { content: ""; position: absolute; top: 100%; right: 0; left: 0; height: 8px; }
+.usage-note:is(:hover, :focus):not(.usage-note-dismissed) .usage-tooltip { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .image-list-item form { margin: 0; }
 .image-list-item .button-quiet-danger { padding: 6px 9px; font-size: 0.78rem; }
 .image-list-item img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: #e0ebe2; }
@@ -235,6 +243,10 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     .upload-form .button { align-self: start; }
     .upload-panels { grid-template-columns: 1fr; gap: 0; }
     .image-list-item { grid-template-columns: 42px minmax(0, 1fr) auto auto; row-gap: 6px; }
+    .image-list-item .admin-list-note { min-width: 0; grid-column: 2; justify-self: start; text-align: left; }
+    /* Schmal am ganzen Eintrag ausrichten, damit der Tooltip nicht über den Bildschirmrand läuft. */
+    .image-list-item .usage-note { position: static; }
+    .usage-tooltip { right: 0; left: 0; width: auto; max-width: none; }
     .image-list-item .asset-frame { grid-row: span 2; align-self: start; }
     .image-list-item input { grid-column: 2 / -1; }
     .image-list-item .button-copy { grid-column: 3; }
@@ -337,5 +349,7 @@ input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 10px
     button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .table-wrap:focus-visible { outline-color: Highlight; }
     .toast { border-color: CanvasText; background: Canvas; box-shadow: none; color: CanvasText; }
     .assets-js .asset-frame:not(.asset-ready) { outline: 1px dashed CanvasText; outline-offset: -1px; }
+    .usage-tooltip { border: 1px solid CanvasText; }
+    .usage-note:focus-visible { outline-color: Highlight; }
     .assets-js :is(.asset-frame-media, .asset-frame-audio):not(.asset-ready)::after { forced-color-adjust: none; border-color: GrayText; border-top-color: Highlight; }
 }

@@ -51,6 +51,17 @@ document.querySelectorAll('.asset-frame:not(.asset-ready)').forEach((frame) => {
     }
 });
 
+// Tooltips zur Bildverwendung lassen sich mit Escape schließen, ohne Maus oder Fokus zu bewegen.
+const usageNotes = document.querySelectorAll('.usage-note');
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        usageNotes.forEach((note) => note.classList.add('usage-note-dismissed'));
+    }
+});
+usageNotes.forEach((note) => {
+    ['mouseleave', 'blur'].forEach((type) => note.addEventListener(type, () => note.classList.remove('usage-note-dismissed')));
+});
+
 document.querySelectorAll('button[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {
         try {

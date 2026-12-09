@@ -63,11 +63,27 @@ function runAdminTests(): void
     check(preg_match('~action="/admin/delete-image/test\.jpg"[^>]*>\s*<input type="hidden" name="_csrf" value="test-csrf-token">~', $html) === 1, 'Das Löschformular für Bilder enthält das CSRF-Token.');
     check(str_contains($html, 'aria-label="Bild test.jpg löschen">Löschen</button>'), 'Der Löschbutton benennt das Bild für Screenreader.');
 
+    check(str_contains($html, '<span class="admin-list-note">Nicht verwendet</span>'), 'Unbenutzte Bilder werden als nicht verwendet gekennzeichnet.');
+    check(!str_contains($html, 'role="tooltip"'), 'Unbenutzte Bilder haben keinen Verwendungs-Tooltip.');
+
     $usedHtml = renderAdminTemplate([
         'images' => [['url' => '/uploads/images/test.jpg']],
-        'imageUsage' => ['test.jpg' => ['Zitronenreis', 'Linsen & Reis']],
+        'imageUsage' => [
+            'recipes' => ['test.jpg' => ['Zitronenreis', 'Linsen & Reis']],
+            'pages' => ['test.jpg' => ['Impressum']],
+        ],
     ]);
-    check(str_contains($usedHtml, 'data-confirm="Dieses Bild wird noch verwendet in: Zitronenreis, Linsen &amp; Reis. Es fehlt dort nach dem Löschen. Trotzdem löschen?"'), 'Die Rückfrage warnt, wenn das Bild noch in Rezepten oder Seiten verwendet wird.');
+    check(str_contains($usedHtml, 'data-confirm="Dieses Bild wird noch verwendet in: Zitronenreis, Linsen &amp; Reis, Impressum. Es fehlt dort nach dem Löschen. Trotzdem löschen?"'), 'Die Rückfrage warnt, wenn das Bild noch in Rezepten oder Seiten verwendet wird.');
+    check(preg_match('~<span class="admin-list-note usage-note" tabindex="0" aria-describedby="image-usage-test">\s*3× verwendet~', $usedHtml) === 1, 'Die Bildliste zeigt, wie oft ein Bild verwendet wird, und ist per Tastatur erreichbar.');
+    check(str_contains($usedHtml, '<span class="usage-tooltip" id="image-usage-test" role="tooltip">'), 'Der Tooltip ist mit dem Verwendungshinweis verknüpft.');
+    check(str_contains($usedHtml, '<span class="usage-tooltip-group">Rezepte: Zitronenreis, Linsen &amp; Reis</span>') && str_contains($usedHtml, '<span class="usage-tooltip-group">Seite: Impressum</span>'), 'Der Tooltip nennt Rezepte und Seiten getrennt.');
+    check(strpos($usedHtml, 'usage-note') < strpos($usedHtml, '>Kopieren</button>'), 'Der Verwendungshinweis steht vor den Aktionsbuttons.');
+
+    $recipeOnlyHtml = renderAdminTemplate([
+        'images' => [['url' => '/uploads/images/test.jpg']],
+        'imageUsage' => ['recipes' => ['test.jpg' => ['Zitronenreis']], 'pages' => []],
+    ]);
+    check(str_contains($recipeOnlyHtml, '<span class="usage-tooltip-group">Rezept: Zitronenreis</span>') && !str_contains($recipeOnlyHtml, 'Seite:'), 'Nur verwendete Gruppen erscheinen im Tooltip.');
 
     check(str_contains($html, 'Noch keine eigenen Seiten vorhanden.'), 'Ohne Seiten erklärt die Verwaltung, wie Seiten angelegt werden.');
     $recipesPosition = strpos($html, 'id="recipes-title"');

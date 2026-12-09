@@ -546,7 +546,10 @@ if ($path === '/admin' && $method === 'GET') {
         'images' => $imagePagination['items'],
         'imagePagination' => $imagePagination,
         'pages' => $pages,
-        'imageUsage' => ImageRepository::usage(array_merge(array_column($allItems, 'recipe'), array_column($pages, 'page'))),
+        'imageUsage' => [
+            'recipes' => ImageRepository::usage(array_column($allItems, 'recipe')),
+            'pages' => ImageRepository::usage(array_column($pages, 'page')),
+        ],
         'llmAuthoring' => file_get_contents($root . '/docs/llm-yaml-authoring.md') ?: '',
         'csrfToken' => $_SESSION['_csrf'],
         'flash' => takeFlash(),

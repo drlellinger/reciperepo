@@ -117,10 +117,30 @@ $adminUrl = static function (array $overrides = [], string $fragment = '') use (
                 <li class="image-list-item">
                     <span class="asset-frame asset-frame-preview"><img src="<?= Recipe\Html::escape($image['url']) ?>" alt="" loading="lazy"></span>
                     <input type="text" value="<?= Recipe\Html::escape($imageUrl) ?>" readonly aria-label="Bild-URL">
-                    <button class="button button-copy" type="button" data-copy="<?= Recipe\Html::escape($imageUrl) ?>">Kopieren</button>
                     <?php
                     $imageFilename = basename($image['url']);
-                    $usedIn = $imageUsage[$imageFilename] ?? [];
+                    $usedInRecipes = $imageUsage['recipes'][$imageFilename] ?? [];
+                    $usedInPages = $imageUsage['pages'][$imageFilename] ?? [];
+                    $usedIn = array_merge($usedInRecipes, $usedInPages);
+                    $usageTooltipId = 'image-usage-' . pathinfo($imageFilename, PATHINFO_FILENAME);
+                    ?>
+                    <?php if ($usedIn === []): ?>
+                        <span class="admin-list-note">Nicht verwendet</span>
+                    <?php else: ?>
+                        <span class="admin-list-note usage-note" tabindex="0" aria-describedby="<?= Recipe\Html::escape($usageTooltipId) ?>">
+                            <?= count($usedIn) ?>× verwendet
+                            <span class="usage-tooltip" id="<?= Recipe\Html::escape($usageTooltipId) ?>" role="tooltip">
+                                <?php if ($usedInRecipes !== []): ?>
+                                    <span class="usage-tooltip-group"><?= count($usedInRecipes) === 1 ? 'Rezept' : 'Rezepte' ?>: <?= Recipe\Html::escape(implode(', ', $usedInRecipes)) ?></span>
+                                <?php endif; ?>
+                                <?php if ($usedInPages !== []): ?>
+                                    <span class="usage-tooltip-group"><?= count($usedInPages) === 1 ? 'Seite' : 'Seiten' ?>: <?= Recipe\Html::escape(implode(', ', $usedInPages)) ?></span>
+                                <?php endif; ?>
+                            </span>
+                        </span>
+                    <?php endif; ?>
+                    <button class="button button-copy" type="button" data-copy="<?= Recipe\Html::escape($imageUrl) ?>">Kopieren</button>
+                    <?php
                     $confirmMessage = $usedIn === []
                         ? 'Dieses Bild löschen?'
                         : 'Dieses Bild wird noch verwendet in: ' . implode(', ', $usedIn) . '. Es fehlt dort nach dem Löschen. Trotzdem löschen?';
