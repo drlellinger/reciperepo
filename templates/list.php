@@ -91,8 +91,9 @@
                             </span>
                             <span class="row-arrow" aria-hidden="true">↗</span>
                         </a>
-                        <?php $duration = \Recipe\RecipeValidator::totalDuration($item['recipe']); ?>
-                        <?php $waiting = \Recipe\RecipeValidator::totalWaiting($item['recipe']); ?>
+                        <?php $times = new \Recipe\RecipeTimes($item['recipe']); ?>
+                        <?php $duration = $times->totalDuration(); ?>
+                        <?php $waiting = $times->totalWaiting(); ?>
                         <?php if (!empty($item['recipe']['tags']) || $duration > 0 || $waiting > 0): ?>
                             <div class="recipe-row-meta-line">
                                 <?php if (!empty($item['recipe']['tags'])): ?>
@@ -105,10 +106,10 @@
                                 <?php if ($duration > 0 || $waiting > 0): ?>
                                     <span class="recipe-times recipe-summary-times">
                                         <?php if ($duration > 0): ?>
-                                            <span class="recipe-duration">⏱ circa <?= escape(\Recipe\RecipeValidator::formatDuration($duration)) ?></span>
+                                            <span class="recipe-duration">⏱ circa <?= escape((new \Recipe\Duration($duration))->format()) ?></span>
                                         <?php endif; ?>
                                         <?php if ($waiting > 0): ?>
-                                            <span class="recipe-waiting">Wartezeit: <?= escape(\Recipe\RecipeValidator::formatDuration($waiting)) ?></span>
+                                            <span class="recipe-waiting">Wartezeit: <?= escape((new \Recipe\Duration($waiting))->format()) ?></span>
                                         <?php endif; ?>
                                     </span>
                                 <?php endif; ?>

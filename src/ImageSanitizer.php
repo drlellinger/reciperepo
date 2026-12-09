@@ -3,36 +3,37 @@ declare(strict_types=1);
 
 namespace Recipe;
 
+use GdImage;
 use RuntimeException;
 
+/**
+ * Speichert hochgeladene Bilder neu kodiert und damit ohne Metadaten wie Standortangaben.
+ */
 final class ImageSanitizer
 {
-    public static function write(string $sourcePath, string $targetPath, string $mimeType): void
+    public function __construct(
+        private readonly GdImageCodec $codec = new GdImageCodec(),
+        private readonly JpegOrientation $orientation = new JpegOrientation(),
+    ) {
+    }
+
+    public function write(string $sourcePath, string $targetPath, string $mimeType): void
     {
         if ($mimeType === 'image/gif') {
-            if (!copy($sourcePath, $targetPath)) {
-                throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
-            }
+            $this->copy($sourcePath, $targetPath);
             return;
         }
 
         $imageBytes = file_get_contents($sourcePath);
-        $image = is_string($imageBytes) ? @imagecreatefromstring($imageBytes) : false;
-        if ($image === false) {
+        $image = is_string($imageBytes) ? $this->codec->decode($imageBytes) : null;
+        if ($image === null) {
             throw new RuntimeException('Das Bild konnte nicht verarbeitet werden.');
         }
 
-        if ($mimeType === 'image/jpeg') {
-            $image = self::applyJpegOrientation($image, $sourcePath);
-        } elseif ($mimeType === 'image/png' || $mimeType === 'image/webp') {
-            imagealphablending($image, false);
-            imagesavealpha($image, true);
-        }
-
         $saved = match ($mimeType) {
-            'image/jpeg' => self::writeJpeg($image, $targetPath),
-            'image/png' => imagepng($image, $targetPath, 6),
-            'image/webp' => imagewebp($image, $targetPath, 90),
+            'image/jpeg' => $this->writeJpeg($this->upright($image, $imageBytes), $targetPath),
+            'image/png' => imagepng($this->withAlpha($image), $targetPath, 6),
+            'image/webp' => imagewebp($this->withAlpha($image), $targetPath, 90),
             default => false,
         };
 
@@ -41,79 +42,62 @@ final class ImageSanitizer
         }
     }
 
-    private static function writeJpeg(\GdImage $image, string $targetPath): bool
+    private function copy(string $sourcePath, string $targetPath): void
     {
-        ob_start();
-        $encoded = imagejpeg($image, null, 90);
-        $bytes = ob_get_clean();
-        if (!$encoded || !is_string($bytes)) {
-            return false;
+        if (!copy($sourcePath, $targetPath)) {
+            throw new RuntimeException('Das Bild konnte nicht gespeichert werden.');
         }
-
-        $bytes = self::removeJpegApp1Segments($bytes);
-        return file_put_contents($targetPath, $bytes) !== false;
     }
 
-    private static function removeJpegApp1Segments(string $bytes): string
+    private function upright(GdImage $image, string $jpegBytes): GdImage
     {
-        if (!str_starts_with($bytes, "\xFF\xD8")) {
-            return $bytes;
+        return $this->orientation->apply($image, $this->orientation->read($jpegBytes)) ?? $image;
+    }
+
+    private function withAlpha(GdImage $image): GdImage
+    {
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+
+        return $image;
+    }
+
+    private function writeJpeg(GdImage $image, string $targetPath): bool
+    {
+        $jpegBytes = $this->codec->encodeJpeg($image);
+
+        return $jpegBytes !== null && file_put_contents($targetPath, $this->removeApp1Segments($jpegBytes)) !== false;
+    }
+
+    /**
+     * Entfernt EXIF- und XMP-Segmente (APP1), falls GD sie beim Kodieren übernommen hat.
+     */
+    private function removeApp1Segments(string $jpegBytes): string
+    {
+        if (!str_starts_with($jpegBytes, "\xFF\xD8")) {
+            return $jpegBytes;
         }
 
-        $result = substr($bytes, 0, 2);
+        $result = substr($jpegBytes, 0, 2);
         $offset = 2;
-        $length = strlen($bytes);
-        while ($offset + 3 < $length && $bytes[$offset] === "\xFF") {
-            $marker = ord($bytes[$offset + 1]);
+        $length = strlen($jpegBytes);
+        while ($offset + 3 < $length && $jpegBytes[$offset] === "\xFF") {
+            $marker = ord($jpegBytes[$offset + 1]);
             if ($marker === 0xDA || $marker === 0xD9) {
-                $result .= substr($bytes, $offset);
-                return $result;
+                return $result . substr($jpegBytes, $offset);
             }
 
-            $segmentLength = unpack('n', substr($bytes, $offset + 2, 2))[1] ?? 0;
+            $segmentLength = unpack('n', substr($jpegBytes, $offset + 2, 2))[1] ?? 0;
             $segmentEnd = $offset + 2 + $segmentLength;
             if ($segmentLength < 2 || $segmentEnd > $length) {
-                return $bytes;
+                return $jpegBytes;
             }
             if ($marker !== 0xE1) {
-                $result .= substr($bytes, $offset, $segmentEnd - $offset);
+                $result .= substr($jpegBytes, $offset, $segmentEnd - $offset);
             }
             $offset = $segmentEnd;
         }
 
-        return $bytes;
-    }
-
-    private static function applyJpegOrientation(\GdImage $image, string $imagePath): \GdImage
-    {
-        $metadata = @exif_read_data($imagePath, 'IFD0', true);
-        $orientation = (int) ($metadata['IFD0']['Orientation'] ?? $metadata['Orientation'] ?? 1);
-
-        $flip = match ($orientation) {
-            2, 5, 7 => IMG_FLIP_HORIZONTAL,
-            4 => IMG_FLIP_VERTICAL,
-            default => null,
-        };
-        if ($flip !== null) {
-            imageflip($image, $flip);
-        }
-
-        $rotation = match ($orientation) {
-            3 => 180,
-            5, 6 => 270,
-            7, 8 => 90,
-            default => 0,
-        };
-        if ($rotation === 0) {
-            return $image;
-        }
-
-        $background = imagecolorallocate($image, 255, 255, 255);
-        $rotated = imagerotate($image, $rotation, $background);
-        if ($rotated === false) {
-            return $image;
-        }
-
-        return $rotated;
+        return $jpegBytes;
     }
 }

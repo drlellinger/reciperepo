@@ -5,19 +5,24 @@ namespace Recipe;
 
 final class InlineMarkdownRenderer
 {
-    public static function render(string $markdown): string
-    {
-        $escaped = htmlspecialchars($markdown, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $patterns = [
-            '/\*\*\*([^*]+)\*\*\*/u' => '<strong><em>$1</em></strong>',
-            '/___([^_]+)___/u' => '<strong><em>$1</em></strong>',
-            '/\*\*([^*]+)\*\*/u' => '<strong>$1</strong>',
-            '/__([^_]+)__/u' => '<strong>$1</strong>',
-            '/~~([^~]+)~~/u' => '<del>$1</del>',
-            '/(?<!\*)\*([^*]+)\*(?!\*)/u' => '<em>$1</em>',
-            '/(?<!_)_([^_]+)_(?!_)/u' => '<em>$1</em>',
-        ];
+    private const PATTERNS = [
+        '/\*\*\*([^*]+)\*\*\*/u' => '<strong><em>$1</em></strong>',
+        '/___([^_]+)___/u' => '<strong><em>$1</em></strong>',
+        '/\*\*([^*]+)\*\*/u' => '<strong>$1</strong>',
+        '/__([^_]+)__/u' => '<strong>$1</strong>',
+        '/~~([^~]+)~~/u' => '<del>$1</del>',
+        '/(?<!\*)\*([^*]+)\*(?!\*)/u' => '<em>$1</em>',
+        '/(?<!_)_([^_]+)_(?!_)/u' => '<em>$1</em>',
+    ];
 
-        return preg_replace(array_keys($patterns), array_values($patterns), $escaped) ?? $escaped;
+    public function __construct(private readonly Html $html = new Html())
+    {
+    }
+
+    public function render(string $markdown): string
+    {
+        $escaped = $this->html->escape($markdown);
+
+        return preg_replace(array_keys(self::PATTERNS), array_values(self::PATTERNS), $escaped) ?? $escaped;
     }
 }

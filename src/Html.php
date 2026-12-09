@@ -5,7 +5,7 @@ namespace Recipe;
 
 final class Html
 {
-    public static function escape(string|int|float|null $value): string
+    public function escape(string|int|float|null $value): string
     {
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }

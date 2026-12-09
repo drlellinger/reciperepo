@@ -7,8 +7,11 @@ use RuntimeException;
 
 final class RecipeRepository
 {
-    public function __construct(private readonly string $directory)
-    {
+    public function __construct(
+        private readonly string $directory,
+        private readonly RecipeValidator $validator = new RecipeValidator(),
+        private readonly Slugger $slugger = new Slugger(),
+    ) {
         if (!is_dir($directory) && !mkdir($directory, 0750, true) && !is_dir($directory)) {
             throw new RuntimeException('Das Rezeptverzeichnis konnte nicht angelegt werden.');
         }
@@ -18,16 +21,7 @@ final class RecipeRepository
     {
         $recipes = [];
         foreach (glob($this->directory . '/*.yaml') ?: [] as $path) {
-            $contents = file_get_contents($path);
-            if ($contents === false) {
-                throw new RuntimeException('Eine Rezeptdatei konnte nicht gelesen werden.');
-            }
-            $recipes[] = [
-                'slug' => basename($path, '.yaml'),
-                'yaml' => $contents,
-                'recipe' => RecipeValidator::parse($contents),
-                'modifiedAt' => (int) filemtime($path),
-            ];
+            $recipes[] = $this->load($path);
         }
 
         return $recipes;
@@ -36,29 +30,16 @@ final class RecipeRepository
     public function find(string $slug): ?array
     {
         $path = $this->path($slug);
-        if (!is_file($path)) {
-            return null;
-        }
 
-        $contents = file_get_contents($path);
-        if ($contents === false) {
-            throw new RuntimeException('Die Rezeptdatei konnte nicht gelesen werden.');
-        }
-
-        return [
-            'slug' => $slug,
-            'yaml' => $contents,
-            'recipe' => RecipeValidator::parse($contents),
-            'modifiedAt' => (int) filemtime($path),
-        ];
+        return is_file($path) ? $this->load($path) : null;
     }
 
     public function save(string $contents, array $recipe): string
     {
-        $slug = RecipeValidator::slug($recipe['title']);
+        $slug = $this->slugger->slug($recipe['title']);
         $path = $this->path($slug);
         $existing = $this->find($slug);
-        if ($existing !== null && RecipeValidator::slug($existing['recipe']['title']) !== $slug) {
+        if ($existing !== null && $this->slugger->slug($existing['recipe']['title']) !== $slug) {
             throw new RuntimeException('Der Rezeptname ist nicht eindeutig.');
         }
 
@@ -88,6 +69,21 @@ final class RecipeRepository
     {
         $path = $this->path($slug);
         return is_file($path) && unlink($path);
+    }
+
+    private function load(string $path): array
+    {
+        $contents = file_get_contents($path);
+        if ($contents === false) {
+            throw new RuntimeException('Eine Rezeptdatei konnte nicht gelesen werden.');
+        }
+
+        return [
+            'slug' => basename($path, '.yaml'),
+            'yaml' => $contents,
+            'recipe' => $this->validator->parse($contents),
+            'modifiedAt' => (int) filemtime($path),
+        ];
     }
 
     private function path(string $slug): string

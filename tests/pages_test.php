@@ -4,7 +4,7 @@ declare(strict_types=1);
 if (!function_exists('escape')) {
     function escape(string|int|float|null $value): string
     {
-        return Recipe\Html::escape($value);
+        return (new Recipe\Html())->escape($value);
     }
 }
 
@@ -29,31 +29,31 @@ blocks:
       label: Kontakt
 YAML;
 
-    check(Recipe\PageValidator::isPage($yaml), 'YAML mit type: page wird als Seite erkannt.');
-    check(!Recipe\PageValidator::isPage("version: 1\ntitle: Zitronenreis\nblocks: []\n"), 'Rezepte ohne type werden nicht als Seite erkannt.');
-    check(!Recipe\PageValidator::isPage("version: 1\n  title: [kaputt"), 'Nicht lesbares YAML wird nicht als Seite erkannt.');
+    check((new Recipe\PageValidator())->isPage($yaml), 'YAML mit type: page wird als Seite erkannt.');
+    check(!(new Recipe\PageValidator())->isPage("version: 1\ntitle: Zitronenreis\nblocks: []\n"), 'Rezepte ohne type werden nicht als Seite erkannt.');
+    check(!(new Recipe\PageValidator())->isPage("version: 1\n  title: [kaputt"), 'Nicht lesbares YAML wird nicht als Seite erkannt.');
 
-    $page = Recipe\PageValidator::parse($yaml);
+    $page = (new Recipe\PageValidator())->parse($yaml);
     check($page['title'] === 'Datenschutz' && $page['menu'] === 'footer' && count($page['blocks']) === 4, 'Gültige Seite wird mit Menü und Blöcken gelesen.');
-    check(Recipe\PageValidator::parse(str_replace("menu: footer\n", '', $yaml))['title'] === 'Datenschutz', 'Das Menü ist optional.');
-    check(Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: header', $yaml))['menu'] === 'header', 'Seiten können in der Kopfzeile verlinkt werden.');
+    check((new Recipe\PageValidator())->parse(str_replace("menu: footer\n", '', $yaml))['title'] === 'Datenschutz', 'Das Menü ist optional.');
+    check((new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: header', $yaml))['menu'] === 'header', 'Seiten können in der Kopfzeile verlinkt werden.');
 
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: sidebar', $yaml)), 'Unbekannte Menüs werden abgelehnt.');
-    check(Recipe\PageValidator::menus(Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: [header, footer]', $yaml))) === ['header', 'footer'], 'Eine Seite kann in mehreren Menüs verlinkt werden.');
-    check(Recipe\PageValidator::menus($page) === ['footer'], 'Ein einzelner Menüwert wird als Liste geliefert.');
-    check(Recipe\PageValidator::menus(['title' => 'Ohne']) === [], 'Ohne menu gibt es keine Menüs.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: []', $yaml)), 'Eine leere Menüliste wird abgelehnt.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: [header, header]', $yaml)), 'Doppelte Menüs werden abgelehnt.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: [header, sidebar]', $yaml)), 'Unbekannte Menüs in Listen werden abgelehnt.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('menu: footer', 'menu: { header: true }', $yaml)), 'Menüs als Zuordnung werden abgelehnt.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('type: page', 'type: recipe', $yaml)), 'Seiten benötigen type: page.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('version: 1', 'version: 2', $yaml)), 'Seiten benötigen version: 1.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace("menu: footer\n", "menu: footer\ntags: [Recht]\n", $yaml)), 'Rezeptfelder wie tags sind in Seiten nicht erlaubt.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace("      text: \"Hier steht **dein** Text.\"", "      text: \"Hier steht **dein** Text.\"\n      duration: 5", $yaml)), 'Zeitangaben in Seitenblöcken werden abgelehnt.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('title: Datenschutz', 'title: ""', $yaml)), 'Seiten benötigen einen Titel.');
-    rejects(static fn () => Recipe\PageValidator::parse(preg_replace('/blocks:.*\z/s', '', $yaml)), 'Seiten benötigen eine Blockliste.');
-    rejects(static fn () => Recipe\PageValidator::parse(str_replace('url: https://example.org/kontakt', 'url: javascript:alert(1)', $yaml)), 'Unsichere Links werden in Seiten abgelehnt.');
-    rejects(static fn () => Recipe\RecipeValidator::parse($yaml), 'Eine Seite wird nicht als Rezept akzeptiert.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: sidebar', $yaml)), 'Unbekannte Menüs werden abgelehnt.');
+    check((new Recipe\PageValidator())->menus((new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: [header, footer]', $yaml))) === ['header', 'footer'], 'Eine Seite kann in mehreren Menüs verlinkt werden.');
+    check((new Recipe\PageValidator())->menus($page) === ['footer'], 'Ein einzelner Menüwert wird als Liste geliefert.');
+    check((new Recipe\PageValidator())->menus(['title' => 'Ohne']) === [], 'Ohne menu gibt es keine Menüs.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: []', $yaml)), 'Eine leere Menüliste wird abgelehnt.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: [header, header]', $yaml)), 'Doppelte Menüs werden abgelehnt.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: [header, sidebar]', $yaml)), 'Unbekannte Menüs in Listen werden abgelehnt.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('menu: footer', 'menu: { header: true }', $yaml)), 'Menüs als Zuordnung werden abgelehnt.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('type: page', 'type: recipe', $yaml)), 'Seiten benötigen type: page.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('version: 1', 'version: 2', $yaml)), 'Seiten benötigen version: 1.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace("menu: footer\n", "menu: footer\ntags: [Recht]\n", $yaml)), 'Rezeptfelder wie tags sind in Seiten nicht erlaubt.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace("      text: \"Hier steht **dein** Text.\"", "      text: \"Hier steht **dein** Text.\"\n      duration: 5", $yaml)), 'Zeitangaben in Seitenblöcken werden abgelehnt.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('title: Datenschutz', 'title: ""', $yaml)), 'Seiten benötigen einen Titel.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(preg_replace('/blocks:.*\z/s', '', $yaml)), 'Seiten benötigen eine Blockliste.');
+    rejects(static fn () => (new Recipe\PageValidator())->parse(str_replace('url: https://example.org/kontakt', 'url: javascript:alert(1)', $yaml)), 'Unsichere Links werden in Seiten abgelehnt.');
+    rejects(static fn () => (new Recipe\RecipeValidator())->parse($yaml), 'Eine Seite wird nicht als Rezept akzeptiert.');
 
     $directory = sys_get_temp_dir() . '/recipe-page-tests-' . bin2hex(random_bytes(6));
     try {
@@ -63,9 +63,9 @@ YAML;
 
         check($repository->save($yaml, $page) === 'datenschutz', 'Seiten werden unter dem Slug ihres Titels gespeichert.');
         $about = str_replace(['title: Datenschutz', 'menu: footer'], ['title: Über diese Sammlung', 'menu: [header, footer]'], $yaml);
-        $aboutSlug = $repository->save($about, Recipe\PageValidator::parse($about));
+        $aboutSlug = $repository->save($about, (new Recipe\PageValidator())->parse($about));
         $hidden = str_replace(['title: Datenschutz', "menu: footer\n"], ['title: Allergene', ''], $yaml);
-        $repository->save($hidden, Recipe\PageValidator::parse($hidden));
+        $repository->save($hidden, (new Recipe\PageValidator())->parse($hidden));
 
         check(array_column(array_column($repository->all(), 'page'), 'title') === ['Allergene', 'Datenschutz', 'Über diese Sammlung'], 'Seiten werden nach Titel sortiert.');
         check($repository->menus() === [
@@ -76,7 +76,7 @@ YAML;
         check($repository->find('gibt-es-nicht') === null, 'Unbekannte Seiten ergeben null.');
 
         $updated = str_replace('Hier steht', 'Neu steht', $yaml);
-        $repository->save($updated, Recipe\PageValidator::parse($updated));
+        $repository->save($updated, (new Recipe\PageValidator())->parse($updated));
         check(count($repository->all()) === 3 && str_contains($repository->find('datenschutz')['yaml'], 'Neu steht'), 'Gleicher Titel ersetzt die bestehende Seite.');
 
         check(Recipe\ImageRepository::usage([$page]) === ['aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg' => ['Datenschutz']], 'Die Bildverwendung berücksichtigt auch Seiten.');

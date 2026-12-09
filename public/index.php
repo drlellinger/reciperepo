@@ -1,12 +1,18 @@
 <?php
 declare(strict_types=1);
 
-use Recipe\RecipeRepository;
-use Recipe\RecipeValidator;
+use Recipe\Duration;
+use Recipe\Html;
 use Recipe\ImageRepository;
-use Recipe\Pagination;
+use Recipe\InlineMarkdownRenderer;
 use Recipe\PageRepository;
 use Recipe\PageValidator;
+use Recipe\Pagination;
+use Recipe\RecipePdfRenderer;
+use Recipe\RecipeRepository;
+use Recipe\RecipeTimes;
+use Recipe\RecipeValidator;
+use Recipe\YouTubeUrl;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -53,7 +59,10 @@ if ($isAdmin) {
 
 function escape(string|int|float|null $value): string
 {
-    return Recipe\Html::escape($value);
+    static $html = null;
+    $html ??= new Html();
+
+    return $html->escape($value);
 }
 
 function siteOrigin(): string
@@ -170,35 +179,36 @@ if ($isAdmin && !adminIsAuthenticated()) {
 
 function renderBlocks(array $blocks): string
 {
+    $markdown = new InlineMarkdownRenderer();
     $html = '';
     foreach ($blocks as $block) {
-        $caption = isset($block['caption']) ? '<figcaption>' . Recipe\InlineMarkdownRenderer::render($block['caption']) . '</figcaption>' : '';
+        $caption = isset($block['caption']) ? '<figcaption>' . $markdown->render($block['caption']) . '</figcaption>' : '';
         $duration = isset($block['duration'])
-            ? '<span class="recipe-duration">⏱ ' . escape(RecipeValidator::formatDuration($block['duration'])) . '</span>'
+            ? '<span class="recipe-duration">⏱ ' . escape((new Duration($block['duration']))->format()) . '</span>'
             : '';
         $waiting = isset($block['waiting'])
-            ? '<span class="recipe-waiting">Wartezeit: ' . escape(RecipeValidator::formatDuration($block['waiting'])) . '</span>'
+            ? '<span class="recipe-waiting">Wartezeit: ' . escape((new Duration($block['waiting']))->format()) . '</span>'
             : '';
         $times = $duration !== '' || $waiting !== '' ? '<div class="recipe-times">' . $duration . $waiting . '</div>' : '';
         switch ($block['type']) {
             case 'heading':
-                $html .= '<div class="recipe-section-heading"><h2>' . Recipe\InlineMarkdownRenderer::render($block['text']) . '</h2>' . $times . '</div>';
+                $html .= '<div class="recipe-section-heading"><h2>' . $markdown->render($block['text']) . '</h2>' . $times . '</div>';
                 break;
             case 'text':
-                $html .= '<div class="recipe-block"><div class="recipe-copy">' . nl2br(Recipe\InlineMarkdownRenderer::render($block['text']), false) . '</div>' . $times . '</div>';
+                $html .= '<div class="recipe-block"><div class="recipe-copy">' . nl2br($markdown->render($block['text']), false) . '</div>' . $times . '</div>';
                 break;
             case 'table':
-                $tableCaption = isset($block['caption']) ? '<caption>' . Recipe\InlineMarkdownRenderer::render($block['caption']) . '</caption>' : '';
+                $tableCaption = isset($block['caption']) ? '<caption>' . $markdown->render($block['caption']) . '</caption>' : '';
                 $tableLabel = 'Tabellenbereich: ' . ($block['caption'] ?? 'Rezepttabelle');
                 $html .= '<div class="recipe-block"><div class="table-wrap" role="region" aria-label="' . escape($tableLabel) . '" tabindex="0"><table>' . $tableCaption . '<thead><tr>';
                 foreach ($block['headers'] as $header) {
-                    $html .= '<th scope="col">' . Recipe\InlineMarkdownRenderer::render($header) . '</th>';
+                    $html .= '<th scope="col">' . $markdown->render($header) . '</th>';
                 }
                 $html .= '</tr></thead><tbody>';
                 foreach ($block['rows'] as $row) {
                     $html .= '<tr>';
                     foreach ($row as $cell) {
-                        $html .= '<td>' . Recipe\InlineMarkdownRenderer::render((string) $cell) . '</td>';
+                        $html .= '<td>' . $markdown->render((string) $cell) . '</td>';
                     }
                     $html .= '</tr>';
                 }
@@ -218,7 +228,7 @@ function renderBlocks(array $blocks): string
                 $html .= '<div class="recipe-block"><figure class="recipe-media"><div class="asset-frame asset-frame-media"><video aria-label="' . escape($block['caption'] ?? 'Rezeptvideo') . '" controls preload="metadata" src="' . escape($block['url']) . '"></video></div>' . $caption . '</figure>' . $times . '</div>';
                 break;
             case 'youtube':
-                $embedUrl = RecipeValidator::youtubeEmbedUrl($block['url']);
+                $embedUrl = (new YouTubeUrl())->embedUrl($block['url']);
                 $html .= '<div class="recipe-block"><figure class="recipe-media"><div class="recipe-video-embed asset-frame asset-frame-media"><iframe src="' . escape($embedUrl) . '" title="' . escape($block['caption'] ?? 'YouTube-Video') . '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>' . $caption . '</figure>' . $times . '</div>';
                 break;
             case 'audio':
@@ -275,11 +285,12 @@ if ($method === 'POST' && $isAdmin) {
                     if ($contents === false) {
                         throw new RuntimeException('Die hochgeladene Datei konnte nicht gelesen werden.');
                     }
-                    if (PageValidator::isPage($contents)) {
-                        $pageRepository->save($contents, PageValidator::parse($contents));
+                    $pageValidator = new PageValidator();
+                    if ($pageValidator->isPage($contents)) {
+                        $pageRepository->save($contents, $pageValidator->parse($contents));
                         $savedPages++;
                     } else {
-                        $recipe = RecipeValidator::parse($contents);
+                        $recipe = (new RecipeValidator())->parse($contents);
                         $repository->save($contents, $recipe);
                         $savedCount++;
                     }
@@ -383,7 +394,7 @@ if (preg_match('~\A/recipe/([a-z0-9]+(?:-[a-z0-9]+)*)/pdf\z~', $path, $matches) 
         exit;
     }
 
-    $pdf = Recipe\RecipePdfRenderer::render($item, $appConfig, $root . '/public');
+    $pdf = (new RecipePdfRenderer($root . '/public'))->render($item, $appConfig);
     header('Content-Type: application/pdf');
     header('Content-Disposition: attachment; filename="' . $item['slug'] . '.pdf"');
     header('Content-Length: ' . strlen($pdf));
@@ -427,7 +438,7 @@ if ($path === '/' && $method === 'GET') {
             natcasesort($rightTags);
             $comparison = strnatcasecmp((string) (reset($leftTags) ?: ''), (string) (reset($rightTags) ?: ''));
         } elseif ($sort === 'duration') {
-            $comparison = RecipeValidator::totalDuration($left['recipe']) <=> RecipeValidator::totalDuration($right['recipe']);
+            $comparison = (new RecipeTimes($left['recipe']))->totalDuration() <=> (new RecipeTimes($right['recipe']))->totalDuration();
         } else {
             $comparison = strnatcasecmp($left['recipe']['title'], $right['recipe']['title']);
         }
@@ -577,8 +588,8 @@ if (preg_match('~\A/recipe/([a-z0-9]+(?:-[a-z0-9]+)*)\z~', $path, $matches) && $
         renderPage('recipe', $item['recipe']['title'], [
             'item' => $item,
             'blocksHtml' => renderBlocks($item['recipe']['blocks']),
-            'totalDuration' => RecipeValidator::totalDuration($item['recipe']),
-            'totalWaiting' => RecipeValidator::totalWaiting($item['recipe']),
+            'totalDuration' => (new RecipeTimes($item['recipe']))->totalDuration(),
+            'totalWaiting' => (new RecipeTimes($item['recipe']))->totalWaiting(),
             'description' => $item['recipe']['summary'] ?? $item['recipe']['title'],
             'socialImage' => $socialImage,
             'socialImageAlt' => $socialImageAlt !== '' ? $socialImageAlt : $appConfig['logo_alt'],

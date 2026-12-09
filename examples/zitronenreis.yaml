@@ -7,13 +7,13 @@ image:
 aliases: [Zitronen-Reis, Lemon Rice]
 tags: [Beilage, Vegetarisch]
 blocks:
-  - type: text
-    text: Ergibt 2 Portionen.
   - type: table
     headers: [Zutat, Menge]
     rows:
     - [Reis, "150 g"]
     - [Zitrone, "1 Stück"]
+  - type: text
+    text: Ergibt 2 Portionen.
   - type: heading
     text: Zubereitung
   - type: text
